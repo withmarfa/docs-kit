@@ -34,9 +34,12 @@ export function createSections(specs: SectionSpec[]): Section[] {
   }));
 }
 
-/** The label of the section that holds a path, or the first section's when none does. */
+/**
+ * The label of the section that holds a path, or `undefined` when none does: a
+ * landing page or a 404 sits outside every section, and none shows as current.
+ */
 export function sectionFor(sections: Section[], pathname: string): string | undefined {
-  return (sections.find((section) => section.matches(pathname)) ?? sections[0])?.label;
+  return sections.find((section) => section.matches(pathname))?.label;
 }
 
 export function SectionNav({ sections }: { sections: Section[] }) {
