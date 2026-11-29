@@ -4,8 +4,8 @@ import { Search } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '../lib/cn';
 
-// The top bar every site shares: the site's name on the left, an
-// optional switcher in the middle, and one row of equal icon buttons on the
+// The top bar every site shares: the site's name on the left, with an optional
+// logo before it and byline after it, an optional switcher in the middle, and one row of equal icon buttons on the
 // right.
 
 // One shape for every control in the bar: a 32px square with a 10px corner,
@@ -67,11 +67,17 @@ export function SearchButton({ className }: { className?: string }) {
 export function HeaderBar({
   title,
   href,
+  logo,
+  byline,
   center,
   actions,
 }: {
   title: string;
   href: string;
+  /** Drawn before the title, inside the same link. */
+  logo?: ReactNode;
+  /** Drawn after the title, quieter and a step smaller. It hides below 640px, where the bar needs the room. */
+  byline?: string;
   center?: ReactNode;
   actions: ReactNode;
 }) {
@@ -79,9 +85,15 @@ export function HeaderBar({
     <div className="relative flex h-14 items-center gap-2 border-b px-4 md:px-6">
       <Link
         href={href}
-        className="rounded-md text-[0.9375rem] font-semibold tracking-[-0.005em] text-fd-foreground"
+        className="flex items-center gap-2 rounded-md text-[0.9375rem] font-semibold tracking-[-0.005em] text-fd-foreground"
       >
-        {title}
+        {logo}
+        {logo || byline ? <span>{title}</span> : title}
+        {byline ? (
+          <span className="text-[0.8125rem] font-normal tracking-normal text-fd-muted-foreground max-sm:hidden">
+            {byline}
+          </span>
+        ) : null}
       </Link>
       {center ? (
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 max-lg:hidden">

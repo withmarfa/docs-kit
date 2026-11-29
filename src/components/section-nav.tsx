@@ -1,5 +1,6 @@
 import Link from 'fumadocs-core/link';
 import { useRouterState } from '@tanstack/react-router';
+import { cn } from '../lib/cn';
 
 /**
  * A top-level section of a site, drawn as a pill in the top bar. `href` is the
@@ -52,6 +53,35 @@ export function SectionNav({ sections }: { sections: Section[] }) {
             href={section.href}
             data-active={active}
             className="rounded-md px-3 py-1.5 text-sm font-medium text-fd-muted-foreground transition-colors hover:bg-fd-accent/60 hover:text-fd-accent-foreground data-[active=true]:bg-fd-accent data-[active=true]:text-fd-accent-foreground"
+          >
+            {section.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/**
+ * The sections as a column of large rows, for a phone menu or a drawer. It
+ * marks the current one with `aria-current` and the same filled look as the
+ * active pill.
+ */
+export function SectionList({ sections, className }: { sections: Section[]; className?: string }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const current = sectionFor(sections, pathname);
+
+  return (
+    <nav className={cn('flex flex-col gap-0.5', className)} aria-label="Sections">
+      {sections.map((section) => {
+        const active = section.label === current;
+        return (
+          <Link
+            key={section.label}
+            href={section.href}
+            data-active={active}
+            aria-current={active ? 'true' : undefined}
+            className="flex min-h-11 items-center rounded-lg px-3 text-[0.9375rem] font-medium text-fd-muted-foreground transition-colors hover:bg-fd-accent/60 hover:text-fd-accent-foreground data-[active=true]:bg-fd-accent data-[active=true]:text-fd-accent-foreground"
           >
             {section.label}
           </Link>

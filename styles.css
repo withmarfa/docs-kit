@@ -297,6 +297,14 @@ html > body[data-scroll-locked] {
 #nd-sidebar > div:first-child:has(> button) {
   display: none;
 }
+/* The sections list a site opts into (`createDocsHeaders`) fills the header
+   below 1024px and hides itself above, which would leave the header's padding
+   behind. */
+@media (min-width: 1024px) {
+  #nd-sidebar > div:first-child:has(> .docs-kit-sections:only-child) {
+    display: none;
+  }
+}
 /* Narrower than Fumadocs' 268px, which leaves the page more room. */
 @media (min-width: 768px) {
   #nd-notebook-layout:has(#nd-sidebar) {

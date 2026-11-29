@@ -184,8 +184,10 @@ export const SECTIONS = createSections([
   { label: 'Reference', href: '/reference/api', prefix: '/reference' },
 ]);
 
-export const { DocsHeader, DocsHomeHeader } = createDocsHeaders({
+export const { DocsHeader, DocsHomeHeader, sidebar } = createDocsHeaders({
   title: 'My Docs',
+  logo: <img src="/mark.svg" alt="" className="size-5" />,
+  byline: 'by Example',
   sections: SECTIONS,
   links: [{ label: 'GitHub', href: 'https://github.com/example/docs', icon: <GitHubIcon /> }],
 });
@@ -196,6 +198,28 @@ export const layoutOptions = () => baseOptions({ title: 'My Docs', githubUrl: 'h
 A section with no `prefix` holds every page that no other section claims.
 Call `createDocsHeaders` once, at module scope, so that each slot keeps one
 identity.
+
+`logo` and `byline` are optional. The logo draws before the title and the
+byline after it, in the muted color and a step smaller, inside the same link to
+`href`. The byline hides below 640px. Left out, the bar shows only the title.
+
+The pills in the middle of the bar show from 1024px. Below that width the
+sections are reachable another way:
+
+- **A page outside the docs layout** (`DocsHomeHeader`, such as a landing page
+  or the 404 page) gets one menu button. It opens a panel under the bar with the
+  sections, then the icon links and the appearance control. The panel closes on
+  navigation, on Escape and on the button, and moves focus into itself and back.
+- **A page in the docs layout** (`DocsHeader`) lists the sections at the top of
+  the phone drawer, and of the desktop sidebar below 1024px, when you pass the
+  `sidebar` slot and turn off Fumadocs's own tabs, whose dropdown lists only the
+  page tree's root folders:
+
+  ```tsx
+  <DocsLayout {...layout} tabs={false} slots={{ ...layout.slots, header: DocsHeader, sidebar }} ...>
+  ```
+
+  Without `sidebar`, the drawer shows Fumadocs's tab dropdown as before.
 
 ### Add the root route
 
