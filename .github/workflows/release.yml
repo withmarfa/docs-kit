@@ -112,5 +112,11 @@ jobs:
             echo "@withmarfa/docs-kit@${VERSION} is already on npm, so there is nothing to publish."
             exit 0
           fi
-          case "${VERSION}" in *-*) tag=alpha ;; *) tag=latest ;; esac
+          # A prerelease takes `latest` while npm has no stable version, so
+          # `latest` never points at an older prerelease.
+          current="$(npm view @withmarfa/docs-kit dist-tags.latest 2>/dev/null || true)"
+          case "${VERSION}" in
+            *-*) case "${current}" in ''|*-*) tag=latest ;; *) tag=alpha ;; esac ;;
+            *) tag=latest ;;
+          esac
           npm publish "${RUNNER_TEMP}/pack/${TARBALL}" --access public --tag "${tag}"
