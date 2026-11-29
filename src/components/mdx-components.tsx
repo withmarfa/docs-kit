@@ -18,6 +18,16 @@ function Files({ className, ...props }: ComponentProps<typeof BaseFiles>) {
   return <BaseFiles className={cn('my-6 rounded-xl', className)} {...props} />;
 }
 
+// Fumadocs' table wrapper, named so the stylesheet can ask how wide the column
+// is, not the screen, when it decides to stack a table into entries.
+function Table(props: ComponentProps<'table'>) {
+  return (
+    <div className="docs-kit-table relative my-6 overflow-auto prose-no-margin">
+      <table {...props} />
+    </div>
+  );
+}
+
 /**
  * The components an MDX page can use without importing them. A site extends the
  * map with its own, which win over the kit's of the same name:
@@ -44,6 +54,7 @@ export function getDocsKitMDXComponents(components?: MDXComponents): MDXComponen
     Tab,
     Tabs,
     Terminal,
+    table: Table,
     pre: FoldingCodeBlock,
     TypeTable,
     ...components,

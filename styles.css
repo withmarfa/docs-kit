@@ -146,6 +146,15 @@
     border-radius: var(--radius-sm);
     background-color: var(--color-fd-muted);
   }
+  /* A heading that is only a name in code, such as a reference page's member,
+     reads as monospace text, not as a chip above the signature. */
+  .prose :is(h2, h3, h4):not(:where([class~='not-prose'], [class~='not-prose'] *)) > code:only-child,
+  .prose :is(h2, h3, h4):not(:where([class~='not-prose'], [class~='not-prose'] *)) > a > code:only-child {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    font-weight: 600;
+  }
   .prose :where(h2):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
     margin-top: 2.5rem;
     margin-bottom: 0.75rem;
@@ -254,13 +263,19 @@
 
 /* ── Mobile menu ────────────────────────────────────────────────────────── */
 
-/* The base drawer is an 85%-wide panel. Make it a full-screen navigation view,
-   without a border, shadow or exposed strip of the page behind it. */
+/* The base drawer is an 85%-wide panel over the whole screen. Make it the
+   landing menu's panel: the full width, under the top bar, which stays, with
+   no border or shadow, and the bar's menu button as its one close control. The
+   panel's own close button, at its top right, is left out. */
 #nd-sidebar-mobile {
+  top: calc(var(--fd-docs-row-1, 0px) + 3.5rem);
   width: 100%;
   max-width: none;
   border-inline-start-width: 0;
   box-shadow: none;
+}
+#nd-sidebar-mobile [aria-controls='nd-sidebar-mobile'] {
+  display: none;
 }
 
 html {
@@ -327,25 +342,38 @@ html > body[data-scroll-locked] {
    A table is open: no frame and no header fill, only hairline rules between
    rows and a small muted header, so it reads as quietly as the prose around
    it. Cells start at the top, so a row reads from its first line, and table
-   text takes a tighter line height than the body. Inline code in the first
-   column doesn't break inside its box, where a break would split a name such
-   as `trashed_by_cascade` at an underscore; a header stays on one line for
-   the same reason. Code in the cells after it is a value, which can be long
-   (`color-mix(in srgb, CanvasText 18%, transparent)`), so it wraps at its
-   spaces and only splits inside a word when nothing else fits; `break-word`,
-   unlike `anywhere`, leaves the column's minimum width at its longest word,
-   so a short value never squeezes the column. A wide table scrolls sideways. A table inside a `not-prose`
-   box, such as a live editor, is the site's own and keeps none of this. */
+   text takes a tighter line height than the body. A table inside a `not-prose`
+   box, such as a live editor, is the site's own and keeps none of this.
+
+   Columns are set by how many there are, not by what they hold, so two tables
+   in one page put their columns on the same lines. Up to five columns the layout
+   is fixed: a first column of 45% in a table of two (a name and what it means) or
+   30% in a table of three, and the others share the rest. A table of four or five
+   has equal columns. A wider table keeps the browser's own sizing and scrolls
+   sideways. The header row carries the widths, and a header wraps where it must.
+   A cell that cannot fit a long word breaks it, at a hyphen where there is one;
+   `break-word`, unlike `anywhere`, leaves it whole when it fits. */
 .prose table:not(:where([class~='not-prose'], [class~='not-prose'] *)) {
+  width: 100%;
   border: 0;
   border-radius: 0;
   background: none;
   line-height: 1.5;
 }
+.prose table:not(:where([class~='not-prose'], [class~='not-prose'] *)):not(:has(> thead th:nth-child(6))) {
+  table-layout: fixed;
+}
+.prose thead th:first-child:nth-last-child(2):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
+  width: 45%;
+}
+.prose thead th:first-child:nth-last-child(3):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
+  width: 30%;
+}
 .prose :is(th, td):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
   padding: 0.625rem 1rem 0.625rem 0;
   vertical-align: top;
   border-inline-start-width: 0;
+  overflow-wrap: break-word;
 }
 .prose :is(th, td):not(:where([class~='not-prose'], [class~='not-prose'] *)):last-child {
   padding-inline-end: 0;
@@ -355,40 +383,27 @@ html > body[data-scroll-locked] {
   color: var(--color-fd-muted-foreground);
   font-size: 0.75rem;
   font-weight: 500;
-  white-space: nowrap;
 }
 .prose tbody tr:last-child td:not(:where([class~='not-prose'], [class~='not-prose'] *)) {
   border-bottom-width: 0;
 }
-.prose :is(th, td) code:not(:where([class~='not-prose'], [class~='not-prose'] *)) {
-  white-space: nowrap;
-}
-.prose :is(th, td):not(:first-child) code:not(:where([class~='not-prose'], [class~='not-prose'] *)) {
-  white-space: normal;
-  overflow-wrap: break-word;
-}
 
-/* The browser sizes columns by how much text each holds, so a long second
-   column leaves the first a sliver and a label such as "The owner" breaks
-   over two lines. A label column keeps a floor wide enough to read. A column
-   of names in code is already one line and sizes itself, so it is left alone.
-   The header cell is left out so a column of short values, such as exit
-   codes, isn't widened by its heading. */
-.prose td:first-child:not(:has(> code:only-child)):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
-  min-width: 9rem;
+/* On a narrow column each row becomes an entry: the first cell is its name, and
+   the cells after it stack under it at full width, so no table scrolls
+   sideways. "Narrow" is the width of the column the table sits in, not of the
+   screen: beside a sidebar a tablet's column is as narrow as a phone's, and
+   three columns of it leave one a sliver. The wrapper `getDocsKitMDXComponents`
+   draws around a table is the container. The header row is hidden from sight,
+   so a cell after the second writes its column's name before its value, from
+   the `data-label` that `rehypeTableLabels` sets (a two-column table needs
+   none: its second cell is plainly what the first means). An empty cell is left
+   out. A screen reader still meets a table: the plugin gives each part its
+   role, the header row stays in the accessibility tree, and the written label
+   has empty alternative text, so a header is heard once, from the table. */
+.docs-kit-table {
+  container: docs-kit-table / inline-size;
 }
-
-
-/* On a phone each row becomes an entry: the first cell is its name, and the
-   cells after it stack under it at full width, so no table scrolls sideways.
-   The header row is hidden from sight, so a cell after the second writes its
-   column's name before its value, from the `data-label` that
-   `rehypeTableLabels` sets (a two-column table needs none: its second cell is
-   plainly what the first means). An empty cell is left out. A screen reader
-   still meets a table: the plugin gives each part its role, the header row
-   stays in the accessibility tree, and the written label has empty
-   alternative text, so a header is heard once, from the table. */
-@media (max-width: 639px) {
+@container docs-kit-table (width < 35rem) {
   .prose table:not(:where([class~='not-prose'], [class~='not-prose'] *)) {
     display: block;
 
@@ -411,7 +426,7 @@ html > body[data-scroll-locked] {
       border-bottom-width: 0;
     }
     & td {
-      min-width: 0;
+      width: auto;
       padding: 0;
       border: 0;
     }
@@ -469,16 +484,17 @@ html > body[data-scroll-locked] {
   }
 }
 
-/* The description of a previous or next card runs to two lines, and the ellipsis
-   follows the second, where the stock card cuts the first at its edge. */
+/* The page keeps room under its last card, where Fumadocs leaves 24px. */
+#nd-page {
+  padding-bottom: 5rem;
+}
+
+/* A previous or next card shows its whole description, which is one sentence;
+   Fumadocs cuts it to one line, and a cut at two lines ended some mid-sentence. */
 .docs-kit-page-footer > a > p:last-child {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  overflow: visible;
   white-space: normal;
-  text-overflow: ellipsis;
+  text-overflow: clip;
 }
 
 /* Code in a previous or next card's description, set like code in a sentence.
@@ -503,6 +519,18 @@ html > body[data-scroll-locked] {
 
 .docs-kit-search-item > div.min-w-0 > p {
   display: inline;
+}
+
+/* A row that is only code, such as a member's signature, is one chip. It
+   clips inside its own edges with an ellipsis, so the chip stays whole; the
+   row's clip would cut across the chip's padding and, when the text just
+   fits, leave a chip with no right edge and no ellipsis. */
+.docs-kit-search-item > div.min-w-0 > p > code:only-child {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
 }
 
 .docs-kit-search-item mark {

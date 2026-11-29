@@ -28,13 +28,57 @@ describe('styles.css', () => {
     expect(tables.every((selector) => selector.includes('not-prose'))).toBe(true);
   });
 
-  it('keeps code in the first column on one line and lets later cells wrap', () => {
-    const rule = (selector: string) =>
-      css.match(new RegExp(`^${selector.replace(/[()[\]*]/g, '\\$&')}[^{]*\\{([^}]*)\\}`, 'm'))?.[1] ?? '';
-    expect(rule('.prose :is(th, td) code')).toContain('white-space: nowrap');
-    const later = rule('.prose :is(th, td):not(:first-child) code');
-    expect(later).toContain('white-space: normal');
-    expect(later).toContain('overflow-wrap: break-word');
+  /* The declarations of every rule that opens with exactly this selector. */
+  const rule = (selector: string) =>
+    [...css.matchAll(/^([^\n{}]*?)\s*\{([^{}]*)\}/gm)]
+      .filter((m) => m[1]!.trim() === selector)
+      .map((m) => m[2])
+      .join('\n');
+
+  const guard = ":not(:where([class~='not-prose'], [class~='not-prose'] *))";
+
+  it('draws a heading that is only a name in code without the chip', () => {
+    expect(css).toMatch(/\.prose :is\(h2, h3, h4\):not\([^{]*> code:only-child,\s*\.prose :is\(h2, h3, h4\):not\([^{]*> a > code:only-child \{[^}]*background: none/);
+  });
+
+  it('keeps a search row that is only code as one whole chip, with an ellipsis inside it', () => {
+    const chip = rule('.docs-kit-search-item > div.min-w-0 > p > code:only-child');
+    expect(chip).toContain('display: inline-block');
+    expect(chip).toContain('max-width: 100%');
+    expect(chip).toContain('text-overflow: ellipsis');
+  });
+
+  it('lays a table of up to five columns out by how many there are, so tables on a page share their lines', () => {
+    expect(rule(`.prose table${guard}:not(:has(> thead th:nth-child(6)))`)).toContain(
+      'table-layout: fixed',
+    );
+    expect(rule(`.prose thead th:first-child:nth-last-child(2)${guard}`)).toContain('width: 45%');
+    expect(rule(`.prose thead th:first-child:nth-last-child(3)${guard}`)).toContain('width: 30%');
+  });
+
+  it('breaks a word a cell cannot fit, and lets code in any column wrap', () => {
+    expect(css).toMatch(/\.prose :is\(th, td\)[^{]*\{[^}]*overflow-wrap: break-word/);
+    expect(css).not.toMatch(/\.prose :is\(th, td\)[^{]*code[^{]*\{[^}]*nowrap/);
+  });
+
+  it('stacks a table into entries by the width of its column, not of the screen', () => {
+    expect(css).toMatch(/\.docs-kit-table \{\s*container: docs-kit-table \/ inline-size;/);
+    const query = css.match(/@container docs-kit-table \(width < 35rem\) \{([\s\S]*?)\n\}\n/)?.[1] ?? '';
+    expect(query).toContain('display: block');
+    expect(query).toContain('attr(data-label)');
+    expect(css).not.toMatch(/@media \(max-width: 639px\) \{\s*\.prose table/);
+  });
+
+  it('shows a previous or next card whole, with room under the last one', () => {
+    const description = rule('.docs-kit-page-footer > a > p:last-child');
+    expect(description).toContain('white-space: normal');
+    expect(description).not.toContain('line-clamp: 2');
+    expect(rule('#nd-page')).toContain('padding-bottom');
+  });
+
+  it('puts the docs drawer under the top bar and leaves out its own close button', () => {
+    expect(rule('#nd-sidebar-mobile')).toContain('top: calc(');
+    expect(rule("#nd-sidebar-mobile [aria-controls='nd-sidebar-mobile']")).toContain('display: none');
   });
 
   it('wraps code below 1024px with a hanging indent that adds to the block padding', () => {
