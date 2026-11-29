@@ -22,21 +22,15 @@ optional peer dependency: install it only if your site reports analytics.
 
 ## Install
 
-Until the package is on npm, install it from the GitHub release:
+The kit is published as prereleases under the `alpha` tag:
 
 ```sh
-pnpm add https://github.com/withmarfa/docs-kit/releases/download/v0.0.1-alpha.1/withmarfa-docs-kit-0.0.1-alpha.1.tgz
+pnpm add @withmarfa/docs-kit@alpha
 ```
 
 If your site uses pnpm's `minimumReleaseAge`, add `@withmarfa/*` to
 `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`, so a new kit release can
 install at once.
-
-Once the package is on npm, install it by name:
-
-```sh
-pnpm add @withmarfa/docs-kit
-```
 
 ## Entry points
 
@@ -492,8 +486,9 @@ Don't commit a `file:` dependency in a site.
 Two sites build on the kit, so a breaking change needs a version bump and both
 sites updated. Pushing a tag `v<version>` that matches `package.json` runs the release
 workflow. It builds and tests the package, creates a GitHub release with the
-tarball that sites install (a version with a hyphen is a prerelease) and
-publishes the package to npm.
+tarball and publishes that tarball to npm through trusted publishing, with
+provenance. A version with a hyphen is a prerelease and is published under the
+`alpha` tag.
 
 ## License
 
