@@ -108,3 +108,27 @@ describe('a table', () => {
     expect(text).toBe('| Name | Meaning |\n| - | - |\n| `a` | The first setting in the list. |');
   });
 });
+
+describe('a fenced block with notation comments', () => {
+  it('drops the comments that mark lines and keeps the code', async () => {
+    const text = await copy('```ts\nconst a = 1; // [!code highlight]\nconst b = 2; // [!code ++]\nconst c = 3; // [!code --]\n```');
+    expect(text).toBe('```ts\nconst a = 1;\nconst b = 2;\nconst c = 3;\n```');
+  });
+
+  it('drops a line that held only a comment, in the comment syntax of the language', async () => {
+    expect(await copy('```sh\n# [!code highlight]\nexample run\n```')).toBe('```sh\nexample run\n```');
+    expect(await copy('```html\n<p>a</p> <!-- [!code ++] -->\n```')).toBe('```html\n<p>a</p>\n```');
+    expect(await copy('```css\na { color: red; } /* [!code highlight] */\n```')).toBe('```css\na { color: red; }\n```');
+  });
+
+  it('drops a ranged or word notation and keeps an ordinary comment', async () => {
+    const text = await copy('```ts\n// keep this\nconst a = 1; // [!code highlight:2]\nconst b = 2; // [!code word:b]\n```');
+    expect(text).toBe('```ts\n// keep this\nconst a = 1;\nconst b = 2;\n```');
+  });
+
+  it('drops them from a block with a note, and from a terminal', async () => {
+    expect(await copy('```json title="Response" status="200"\n{} // [!code ++]\n```')).toBe('Response (200 OK):\n\n```json\n{}\n```');
+    const text = await copy('<Terminal>\n```sh\nexample run # [!code highlight]\n```\n\n```text\ndone\n```\n</Terminal>');
+    expect(text).toBe('```sh\nexample run\n```\n\nOutput:\n\n```text\ndone\n```');
+  });
+});

@@ -108,6 +108,25 @@ const REWRITES: Record<string, Rewrite> = {
   Files: ({ node }) => ['```text', ...fileTree(node), '```'].join('\n'),
 };
 
+/**
+ * A Shiki notation comment, `// [!code highlight]` or `# [!code ++]` and the
+ * like, in any comment syntax a language has. The page's HTML drops the comment
+ * when it marks the line; the Markdown copy is written from the source, so it
+ * must drop it too.
+ */
+const NOTATION = /[ \t]*(?:\/\/|\/\*|<!--|#|--|;|%)?[ \t]*\[!code [^\]\n]*\](?:[ \t]*(?:\*\/|-->))?/g;
+
+/** The code with its notation comments removed, and the lines that held only a comment. */
+export function stripNotation(code: string): string {
+  return code
+    .split('\n')
+    .flatMap((line) => {
+      const stripped = line.replace(NOTATION, '');
+      return stripped === line || stripped.trim() !== '' ? [stripped] : [];
+    })
+    .join('\n');
+}
+
 /** Elements the copy keeps in the tree although it never writes them itself: `Files` reads them. */
 const KEPT = ['Folder', 'File'];
 
@@ -142,6 +161,8 @@ export function llmsOptions(config: LlmsConfig = {}): LLMsOptions {
       // words come first, so an agent loses nothing the page shows.
       if (node.type === 'code') {
         const code = node as unknown as { meta?: string | null };
+        const clean = stripNotation(node.value as string);
+        const bare = clean === node.value ? node : { ...node, value: clean };
         const { rest, attributes } = parseCodeBlockAttributes(code.meta ?? '', ['title', 'note', 'status']);
         const extra =
           typeof attributes.note === 'string'
@@ -149,9 +170,9 @@ export function llmsOptions(config: LlmsConfig = {}): LLMsOptions {
             : attributes.status != null
               ? statusLabel(String(attributes.status))
               : undefined;
-        if (extra === undefined) return undefined;
+        if (extra === undefined) return bare === node ? undefined : state.handle(bare as never, parent as never, state, info);
         const label = typeof attributes.title === 'string' ? `${attributes.title} (${extra})` : extra;
-        const fence = state.handle({ ...node, meta: rest.trim() || null } as never, parent as never, state, info);
+        const fence = state.handle({ ...bare, meta: rest.trim() || null } as never, parent as never, state, info);
         return `${label}:\n\n${fence}`;
       }
       if (!isJsx(node) || !node.name) return undefined;
