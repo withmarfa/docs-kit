@@ -15,6 +15,7 @@
 
 import { createFromSource, type QueryOptions, type SearchAPI } from 'fumadocs-core/search/server';
 import type { DocsSource, SourcePage } from './source';
+import { trimTrailingSlashes } from './canonical';
 
 /** Words a reader types around the one that matters. Dropped from a query, never from the index. */
 const STOP_WORDS = new Set([
@@ -138,7 +139,7 @@ export function pathToSlugs(input: string): string[] {
   }
   p = p.replace(/^\/+/, '');
   p = p.replace(/\.md$/i, '');
-  p = p.replace(/\/+$/, '');
+  p = trimTrailingSlashes(p);
   // The landing page's Markdown copy is `/index.md`, as `slugsToMarkdownPath` writes it.
   if (p === '' || p === 'index') return [];
   return p.split('/');
@@ -326,8 +327,10 @@ function coverage(query: string[], text: TextProfile): number {
 /**
  * A query that names a code, a flag, a dotted name, a number or a version, so what a page is about does not decide
  * it. A hyphen, a full stop that ends a sentence and a small number such as the 2 of "2 computers" name nothing.
+ * Each alternative starts only where its run of letters or digits starts and reads no more of it than it must, so a
+ * query that is one long run is read once, not once from every position in it.
  */
-const NAMES_AN_IDENTIFIER = /_|(?<![\p{L}\p{N}-])--\p{L}|\p{L}{2,}\.\p{L}{2,}|\d{3,}|\d+\.\d+/u;
+const NAMES_AN_IDENTIFIER = /_|(?<![\p{L}\p{N}-])--\p{L}|(?<!\p{L})\p{L}{2,}\.\p{L}{2}|\d{3}|(?<!\d)\d+\.\d/u;
 
 export function namesAnIdentifier(query: string): boolean {
   return NAMES_AN_IDENTIFIER.test(query);

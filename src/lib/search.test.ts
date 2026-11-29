@@ -141,6 +141,14 @@ describe('namesAnIdentifier', () => {
       expect(namesAnIdentifier(query), query).toBe(false);
     }
   });
+
+  it('reads a query that is one long run of letters or digits in linear time', () => {
+    const started = performance.now();
+    expect(namesAnIdentifier('a'.repeat(100_000))).toBe(false);
+    expect(namesAnIdentifier(`${'1'.repeat(100_000)}.`)).toBe(true);
+    expect(namesAnIdentifier(`${'b'.repeat(100_000)}.c`)).toBe(false);
+    expect(performance.now() - started).toBeLessThan(500);
+  });
 });
 
 describe('tokenizeSearchText in depth', () => {
