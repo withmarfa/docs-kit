@@ -17,7 +17,7 @@ vi.mock('fumadocs-ui/layouts/notebook', () => ({
   useNotebookLayout: () => ({
     slots: {
       sidebar: {
-        useSidebar: () => ({ open: isOpen }),
+        useSidebar: () => ({ open: isOpen, setOpen: (open: boolean) => setOpen(open) }),
         trigger: (props: ComponentProps<'button'>) => (
           <button
             type="button"
@@ -100,6 +100,23 @@ describe('the menu button on a phone', () => {
     act(() => drawerClose().click());
     expect(toggle().hasAttribute('inert')).toBe(false);
     expect(document.activeElement).toBe(toggle());
+  });
+
+  it('closes the drawer on Escape and takes focus back to the button', () => {
+    act(() => toggle().click());
+    drawerClose().focus();
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(container.querySelector('#nd-sidebar-mobile')).toBeNull();
+    expect(document.activeElement).toBe(toggle());
+  });
+
+  it('ignores Escape while the drawer is shut', () => {
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(toggle().getAttribute('aria-expanded')).toBe('false');
   });
 
   it('leaves focus where it is when the drawer closes with focus somewhere else', () => {
