@@ -119,8 +119,9 @@ export default defineConfig({
 `styles.css` draws: end a line with `// [!code highlight]` for a quiet tint
 and a bar on the left, or `// [!code ++]` and `// [!code --]` for lines a
 change adds and removes. Use the comment syntax of the block's language. The
-Markdown copy of the page drops the comments and keeps the code. `rehypeTableLabels` gives each table cell a
-`data-label` so that tables stack on a phone.
+Markdown copy of the page drops the comments and keeps the code. `rehypeTableLabels` gives each table cell after the
+first a `data-label` so that tables stack on a phone, and marks short inline code
+`data-short` so that it stays on one line.
 
 ### Configure Vite
 

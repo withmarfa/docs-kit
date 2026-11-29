@@ -1,6 +1,6 @@
 {
   "name": "@withmarfa/docs-kit",
-  "version": "0.0.1-alpha.5",
+  "version": "0.0.1-alpha.6",
   "description": "The shared look and plumbing of WithMarfa's documentation sites: Fumadocs layout, components, styles, agent surfaces and search.",
   "license": "Apache-2.0",
   "type": "module",

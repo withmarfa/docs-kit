@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { labelTable, type HastNode } from './table-labels';
+import { labelTable, rehypeTableLabels, type HastNode } from './table-labels';
 
 const cell = (tagName: string, value: string): HastNode => ({
   type: 'element',
@@ -30,10 +30,10 @@ describe('labelTable', () => {
     expect(labels(node)).toEqual([[undefined, 'What it does', 'Default']]);
   });
 
-  it('leaves a two-column table unlabelled', () => {
-    const node = table(['Code', 'Meaning'], ['0', 'Success']);
+  it('labels the second cell of a two-column table, and never the first', () => {
+    const node = table(['InkKit does', 'Your app does, through'], ['Edits text', 'The `load` call']);
     labelTable(node);
-    expect(labels(node)).toEqual([[undefined, undefined]]);
+    expect(labels(node)).toEqual([[undefined, 'Your app does, through']]);
   });
 
   it('skips a column with an empty header', () => {
@@ -53,5 +53,40 @@ describe('labelTable', () => {
     expect(head?.children?.[0]?.children?.map(role)).toEqual(['columnheader', 'columnheader']);
     expect(role(body?.children?.[0])).toBe('row');
     expect(body?.children?.[0]?.children?.map(role)).toEqual(['cell', 'cell']);
+  });
+});
+
+describe('rehypeTableLabels', () => {
+  const code = (value: string): HastNode => ({
+    type: 'element',
+    tagName: 'code',
+    properties: {},
+    children: [{ type: 'text', value }],
+  });
+  const element = (tagName: string, ...children: HastNode[]): HastNode => ({
+    type: 'element',
+    tagName,
+    properties: {},
+    children,
+  });
+  const marked = (node: HastNode) => node.properties?.dataShort === '';
+
+  it('marks short inline code, in prose and in a table cell, and leaves long code to wrap', () => {
+    const short = code('invalid-argument');
+    const inCell = code('stale-document');
+    const long = code('color-mix(in srgb, CanvasText 18%, transparent)');
+    const tree = element(
+      'root',
+      element('p', short, long),
+      { ...table(['A', 'B'], ['x', 'y']), children: [element('tbody', element('tr', element('td', inCell)))] },
+    );
+    rehypeTableLabels()(tree);
+    expect([short, inCell, long].map(marked)).toEqual([true, true, false]);
+  });
+
+  it('leaves the code of a code block alone', () => {
+    const block = code('pnpm add');
+    rehypeTableLabels()(element('root', element('pre', block)));
+    expect(marked(block)).toBe(false);
   });
 });
