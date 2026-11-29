@@ -8,7 +8,11 @@
  *
  * It also marks short inline code `data-short`, which the stylesheet keeps on
  * one line so a name such as `invalid-argument` does not split at its hyphen.
- * Longer code, such as a URL or a default value, is left to wrap.
+ * Longer code, such as a URL or a default value, is left to wrap. In a table,
+ * where a column is narrow, long code also gets a `<wbr>` after each separator
+ * (`_`, `-`, `.`, `/`) and before the capital of a camelCase word, so it breaks
+ * at its own seams before it breaks inside a word. A `<wbr>` adds no character,
+ * so copying the code gives its text unchanged.
  *
  * Stacking sets `display: block` on the table's parts, which drops their
  * table semantics in some browsers, so every part also gets its ARIA role and
@@ -63,8 +67,6 @@ function giveRoles(table: HastNode): void {
   visit(table, false);
 }
 
-const shortCodeLength = 24;
-
 /** Marks each inline code element of at most `shortCodeLength` characters. */
 function markShortCode(tree: HastNode): void {
   const visit = (node: HastNode) => {
@@ -80,9 +82,61 @@ function markShortCode(tree: HastNode): void {
   visit(tree);
 }
 
+const shortCodeLength = 24;
+const separators = '_-./';
+
+/** The offsets in `value` where a line may break: after a separator, before a camelCase capital. */
+function breakOffsets(value: string): number[] {
+  const offsets: number[] = [];
+  for (let i = 1; i < value.length; i++) {
+    const previous = value[i - 1]!;
+    const next = value[i]!;
+    const afterSeparator = separators.includes(previous) && !separators.includes(next);
+    const beforeCapital = /[a-z0-9]/.test(previous) && /[A-Z]/.test(next);
+    if (afterSeparator || beforeCapital) offsets.push(i);
+  }
+  return offsets;
+}
+
+function addBreaks(node: HastNode): void {
+  const children: HastNode[] = [];
+  for (const child of node.children ?? []) {
+    if (child.type === 'text') {
+      const value = child.value ?? '';
+      let start = 0;
+      for (const offset of breakOffsets(value)) {
+        children.push({ type: 'text', value: value.slice(start, offset) });
+        children.push({ type: 'element', tagName: 'wbr', properties: {}, children: [] });
+        start = offset;
+      }
+      children.push({ type: 'text', value: value.slice(start) });
+    } else {
+      if (child.type === 'element') addBreaks(child);
+      children.push(child);
+    }
+  }
+  node.children = children;
+}
+
+/** Adds break opportunities to each long inline code element in a table cell. */
+function breakCodeInCells(table: HastNode): void {
+  const visit = (node: HastNode, inCell: boolean) => {
+    for (const child of node.children ?? []) {
+      if (child.type !== 'element' || child.tagName === 'pre' || child.tagName === 'table') continue;
+      if (inCell && child.tagName === 'code') {
+        if (text(child).trim().length > shortCodeLength) addBreaks(child);
+        continue;
+      }
+      visit(child, inCell || child.tagName === 'td' || child.tagName === 'th');
+    }
+  };
+  visit(table, false);
+}
+
 /** Gives one table's parts their roles and labels its cells from its header row. */
 export function labelTable(table: HastNode): void {
   giveRoles(table);
+  breakCodeInCells(table);
   const [head] = elements(table, 'thead');
   const [headRow] = head ? elements(head, 'tr') : [];
   if (!headRow) return;

@@ -140,7 +140,9 @@
      paragraph read as part of the text rather than a row of buttons. A long
      value, such as a URL, breaks anywhere rather than running off a phone; a
      short one, which `rehypeTableLabels` marks `data-short`, stays whole, where
-     a break would split a name such as `invalid-argument` at its hyphen. */
+     a break would split a name such as `invalid-argument` at its hyphen. Long
+     code in a table cell also carries `<wbr>` at its separators, so it breaks
+     there first and anywhere only as a last resort. */
   .prose :where(code):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
     overflow-wrap: anywhere;
     padding: 0.125em 0.375em;
