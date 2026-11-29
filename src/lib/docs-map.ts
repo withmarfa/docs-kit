@@ -1,4 +1,5 @@
 import type * as PageTree from 'fumadocs-core/page-tree';
+import { trimTrailingSlashes } from './canonical';
 import type { DocsSource, SourcePage } from './source';
 
 export interface IndexOptions {
@@ -30,7 +31,7 @@ export interface IndexOptions {
  */
 export function createIndexBuilders(options: IndexOptions) {
   const { source, siteUrl, slugsToMarkdownPath, hasMarkdown } = options;
-  const origin = siteUrl.replace(/\/+$/, '');
+  const origin = trimTrailingSlashes(siteUrl);
 
   function buildIndex(header: string[], link: (url: string, page: SourcePage | undefined) => string): string {
     const pages = new Map(source.getPages().map((page) => [page.url, page]));

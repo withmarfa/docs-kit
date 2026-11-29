@@ -80,4 +80,9 @@ describe('canonicalUrl', () => {
     expect(withoutTrailingSlash('/')).toBe('/');
     expect(withoutTrailingSlash('///')).toBe('/');
   });
+
+  it('trims a long run of slashes at once', () => {
+    expect(withoutTrailingSlash(`/a${'/'.repeat(200_000)}`)).toBe('/a');
+    expect(canonicalUrl(`https://docs.example.com${'/'.repeat(200_000)}`, '/a')).toBe('https://docs.example.com/a');
+  });
 });

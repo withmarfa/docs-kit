@@ -172,8 +172,7 @@ export function splitPage(text: string): { fields: Record<string, unknown>; body
 const ATTRIBUTES = String.raw`(?:\s+[\w:.-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\}))?)*`;
 const INCLUDE = /<include\b[^>]*?(?:\/>|>[\s\S]*?<\/include>)/g;
 const TAG = new RegExp(String.raw`</?[A-Za-z][\w.:-]*${ATTRIBUTES}\s*/?>`, 'g');
-const COMMENT = /\{\/\*[\s\S]*?\*\/\}|<!--[\s\S]*?-->/g;
-const ATTRIBUTE = /([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{((?:[^{}]|\{[^{}]*\})*)\})/g;
+const ATTRIBUTE = /(?<![\w:.-])([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{((?:[^{}]|\{[^{}]*\})*)\})/g;
 const STRING_LITERAL = /"([^"]*)"|'([^']*)'|`([^`]*)`/g;
 
 /**
@@ -196,11 +195,90 @@ const FENCE_MARK = '\u0001';
 /** Starts a run of words that came from an attribute, so it can never read as a heading. */
 const ATTRIBUTE_MARK = '\u0002';
 
+/**
+ * The next place a character stands at or after a position, or -1. It keeps its
+ * last answer, so a scan that only moves forward reads each character once.
+ */
+function forwardFinder(text: string, char: string): (from: number) => number {
+  let found = -2;
+  let searchedFrom = 0;
+  return (from) => {
+    if (searchedFrom <= from && (found === -1 || found >= from)) return found;
+    searchedFrom = from;
+    found = text.indexOf(char, from);
+    return found;
+  };
+}
+
+/**
+ * Prose with each image dropped and each link cut to its text. A scan, since a
+ * pattern for a link can run slowly on a long run of unclosed brackets.
+ */
+function cutLinks(text: string): string {
+  const closeBracket = forwardFinder(text, ']');
+  const closeParen = forwardFinder(text, ')');
+  let out = '';
+  let index = 0;
+  while (index < text.length) {
+    const image = text.startsWith('![', index);
+    if (image || text[index] === '[') {
+      const open = index + (image ? 2 : 1);
+      const close = closeBracket(open);
+      if (close !== -1 && text[close + 1] === '(') {
+        const end = closeParen(close + 2);
+        if (end !== -1) {
+          out += image ? ' ' : text.slice(open, close);
+          index = end + 1;
+          continue;
+        }
+      }
+    }
+    out += text[index];
+    index++;
+  }
+  return out;
+}
+
+/**
+ * The text with each comment, `{/* ... *\/}` or `<!-- ... -->`, replaced. A
+ * scan, since a pattern for a comment can run slowly on many openers with no
+ * closer.
+ */
+function replaceComments(text: string, replacement: (comment: string) => string): string {
+  const kinds = [
+    { open: '{/*', close: '*/}', next: -2 },
+    { open: '<!--', close: '-->', next: -2 },
+  ];
+  let out = '';
+  let index = 0;
+  for (;;) {
+    let start = -1;
+    let kind = kinds[0];
+    for (const candidate of kinds) {
+      if (candidate.next === -1) continue;
+      if (candidate.next < index) candidate.next = text.indexOf(candidate.open, index);
+      if (candidate.next !== -1 && (start === -1 || candidate.next < start)) {
+        start = candidate.next;
+        kind = candidate;
+      }
+    }
+    if (start === -1) break;
+    const end = text.indexOf(kind.close, start + kind.open.length);
+    if (end === -1) {
+      // No closer after this opener means none after a later one, so the kind is done.
+      kind.next = -1;
+      continue;
+    }
+    const stop = end + kind.close.length;
+    out += text.slice(index, start) + replacement(text.slice(start, stop));
+    index = stop;
+  }
+  return out + text.slice(index);
+}
+
 /** Words in a run of prose: tokens with a letter or a digit, after links are cut to their text. */
 export function wordsOf(text: string): number {
-  return text
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+  return cutLinks(text)
     .split(/[\s|]+/)
     .filter((token) => /[\p{L}\p{N}]/u.test(token)).length;
 }
@@ -224,8 +302,7 @@ function attributeText(tag: string, only?: ReadonlySet<string>): string {
 
 /** Text without MDX markup, which keeps the words in a tag's attributes and the fence marks. A tag inside inline code is code, so it stays. */
 function stripMarkup(text: string): string {
-  return text
-    .replace(COMMENT, (comment) => FENCE_MARK.repeat(comment.split(FENCE_MARK).length - 1))
+  return replaceComments(text, (comment) => FENCE_MARK.repeat(comment.split(FENCE_MARK).length - 1))
     .replace(INCLUDE, '')
     .replace(/(`+)(?:(?!\1)[\s\S])*?\1|(<\/?[A-Za-z])/g, (match, ticks: string | undefined) => (ticks ? match : `\u0000${match}`))
     .replace(new RegExp(`\u0000(${TAG.source})`, 'g'), (_, tag: string) => {
@@ -399,8 +476,7 @@ export function measure(body: string): Measured {
 
 /** The `<include>` tags a page's prose holds, as the files they name. */
 export function includesOf(body: string): { file: string; cwd: boolean }[] {
-  const prose = scan(body)
-    .prose.replace(COMMENT, '')
+  const prose = replaceComments(scan(body).prose, () => '')
     .replace(/(`+)(?:(?!\1)[\s\S])*?\1/g, '');
   return [...prose.matchAll(INCLUDE)].map((match) => {
     const attributes = /^<include\b([^>]*?)\/?>/.exec(match[0])?.[1] ?? '';
