@@ -1,4 +1,5 @@
 import { execSync } from 'node:child_process';
+import { trimTrailingSlashes } from './canonical';
 
 /**
  * The commit a bundle was built from, so that "is this change live?" is a
@@ -94,7 +95,7 @@ export function prerenderFilter({ files = [], trees = [], paths = [] }: Prerende
     }
     if (files.includes(path.replace(/^.*\//, ''))) return false;
     if (trees.some((tree) => path === tree || path.startsWith(`${tree}/`))) return false;
-    const bare = path.replace(/\/+$/, '');
+    const bare = trimTrailingSlashes(path);
     return !paths.some((stay) => bare === stay);
   };
 }

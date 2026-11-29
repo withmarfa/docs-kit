@@ -1,4 +1,4 @@
-import { canonicalUrl } from './canonical';
+import { canonicalUrl, trimTrailingSlashes } from './canonical';
 
 function escapeXml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -30,5 +30,5 @@ export function buildSitemap(siteUrl: string, source: { getPages(): { url: strin
 
 /** `robots.txt`: every crawler may read everything, and the sitemap is where the pages are listed. */
 export function robotsTxt(siteUrl: string): string {
-  return `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl.replace(/\/+$/, '')}/sitemap.xml\n`;
+  return `User-agent: *\nAllow: /\n\nSitemap: ${trimTrailingSlashes(siteUrl)}/sitemap.xml\n`;
 }

@@ -80,4 +80,12 @@ describe('canonicalUrl', () => {
     expect(withoutTrailingSlash('/')).toBe('/');
     expect(withoutTrailingSlash('///')).toBe('/');
   });
+
+  it('trims a long run of slashes followed by more path in linear time', () => {
+    const path = `${'/'.repeat(200_000)}x`;
+    const started = performance.now();
+    expect(withoutTrailingSlash(path)).toBe(path);
+    expect(withoutTrailingSlash(`/a${'/'.repeat(200_000)}`)).toBe('/a');
+    expect(performance.now() - started).toBeLessThan(500);
+  });
 });
