@@ -1,6 +1,6 @@
 {
   "name": "@withmarfa/docs-kit",
-  "version": "0.0.1-alpha.0",
+  "version": "0.0.1-alpha.1",
   "description": "The shared look and plumbing of WithMarfa's documentation sites: Fumadocs layout, components, styles, agent surfaces and search.",
   "license": "Apache-2.0",
   "type": "module",
@@ -35,6 +35,10 @@
     "./mdx": {
       "types": "./dist/mdx.d.ts",
       "default": "./dist/mdx.js"
+    },
+    "./config": {
+      "types": "./dist/config.d.ts",
+      "default": "./dist/config.js"
     },
     "./page-limits": {
       "types": "./dist/page-limits.d.ts",

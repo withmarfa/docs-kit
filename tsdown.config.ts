@@ -5,6 +5,7 @@ export default defineConfig({
     index: 'src/index.ts',
     server: 'src/server.ts',
     mdx: 'src/mdx.ts',
+    config: 'src/config.ts',
     'page-limits': 'src/page-limits.ts',
     vite: 'src/vite.ts',
   },
