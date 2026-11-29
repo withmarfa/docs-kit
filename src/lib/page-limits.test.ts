@@ -42,6 +42,9 @@ describe('page limits: how a page is measured', () => {
     expect(wordsOf('![a diagram of it](/x.png) Then text.')).toBe(2);
     expect(wordsOf('An [unclosed link and (a paren) stay.')).toBe(7);
     expect(wordsOf('[one](a) [two](b) [three](c)')).toBe(3);
+    expect(wordsOf('[![badge](u)](link)')).toBe(0);
+    expect(wordsOf('[a ![img](x) b](y)')).toBe(2);
+    expect(wordsOf('[[![a](b)')).toBe(0);
   });
 
   it('treats a run of backticks as a span only where a run of the same length closes it', () => {
@@ -56,6 +59,8 @@ describe('page limits: how a page is measured', () => {
     expect(includesOf('{/*'.repeat(60_000))).toEqual([]);
     expect(includesOf('<!--'.repeat(60_000))).toEqual([]);
     expect(includesOf('`'.repeat(60_000))).toEqual([]);
+    expect(includesOf('<include>'.repeat(60_000))).toEqual([]);
+    expect(includesOf(`${'<include>'.repeat(60_000)}a.md</include>`)).toHaveLength(1);
     expect(includesOf('`a``b'.repeat(30_000))).toEqual([]);
     expect(body(`${'{/* '.repeat(30_000)}${'<!-- '.repeat(30_000)}\n\nKept words.`).words).toBe(2);
   });

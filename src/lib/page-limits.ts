@@ -170,7 +170,6 @@ export function splitPage(text: string): { fields: Record<string, unknown>; body
 
 // An attribute value is a quoted string or one `{...}` expression with one level inside.
 const ATTRIBUTES = String.raw`(?:\s+[\w:.-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\}))?)*`;
-const INCLUDE = /<include\b[^>]*?(?:\/>|>[\s\S]*?<\/include>)/g;
 const TAG = new RegExp(String.raw`</?[A-Za-z][\w.:-]*${ATTRIBUTES}\s*/?>`, 'g');
 const ATTRIBUTE = /(?<![\w:.-])([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{((?:[^{}]|\{[^{}]*\})*)\})/g;
 const STRING_LITERAL = /"([^"]*)"|'([^']*)'|`([^`]*)`/g;
@@ -211,17 +210,19 @@ function forwardFinder(text: string, char: string): (from: number) => number {
 }
 
 /**
- * Prose with each image dropped and each link cut to its text. A scan, since a
- * pattern for a link can run slowly on a long run of unclosed brackets.
+ * Prose with each image dropped, or each link cut to its text. A scan, since a
+ * pattern for a link can run slowly on a long run of unclosed brackets. Images
+ * go first, in their own pass, so an image inside a link's text never closes
+ * the link.
  */
-function cutLinks(text: string): string {
+function cutBrackets(text: string, images: boolean): string {
   const closeBracket = forwardFinder(text, ']');
   const closeParen = forwardFinder(text, ')');
   let out = '';
   let index = 0;
   while (index < text.length) {
-    const image = text.startsWith('![', index);
-    if (image || text[index] === '[') {
+    const image = images && text.startsWith('![', index);
+    if (image || (!images && text[index] === '[')) {
       const open = index + (image ? 2 : 1);
       const close = closeBracket(open);
       if (close !== -1 && text[close + 1] === '(') {
@@ -308,9 +309,48 @@ function mapCodeSpans(text: string, outside: (text: string) => string, inCode: (
   return out + outside(text.slice(index));
 }
 
+/**
+ * Each `<include>` tag, self-closing or with its file between an opening and a
+ * closing tag, as its text and place. A scan, since a pattern for it can run
+ * slowly on many openers with no closer.
+ */
+function findIncludes(text: string): { start: number; end: number; tag: string }[] {
+  const found: { start: number; end: number; tag: string }[] = [];
+  let closerAfter = -2;
+  let index = 0;
+  for (;;) {
+    const start = text.indexOf('<include', index);
+    if (start === -1) return found;
+    index = start + 1;
+    if (/[\w]/.test(text[start + 8] ?? '')) continue;
+    const gt = text.indexOf('>', start + 8);
+    if (gt === -1) return found;
+    let end = -1;
+    if (text[gt - 1] === '/') end = gt + 1;
+    else if (closerAfter !== -1) {
+      if (closerAfter < gt + 1) closerAfter = text.indexOf('</include>', gt + 1);
+      if (closerAfter !== -1) end = closerAfter + '</include>'.length;
+    }
+    if (end === -1) continue;
+    found.push({ start, end, tag: text.slice(start, end) });
+    index = end;
+  }
+}
+
+/** The text without its `<include>` tags. */
+function withoutIncludes(text: string): string {
+  let out = '';
+  let index = 0;
+  for (const include of findIncludes(text)) {
+    out += text.slice(index, include.start);
+    index = include.end;
+  }
+  return out + text.slice(index);
+}
+
 /** Words in a run of prose: tokens with a letter or a digit, after links are cut to their text. */
 export function wordsOf(text: string): number {
-  return cutLinks(text)
+  return cutBrackets(cutBrackets(text, true), false)
     .split(/[\s|]+/)
     .filter((token) => /[\p{L}\p{N}]/u.test(token)).length;
 }
@@ -334,8 +374,8 @@ function attributeText(tag: string, only?: ReadonlySet<string>): string {
 
 /** Text without MDX markup, which keeps the words in a tag's attributes and the fence marks. A tag inside inline code is code, so it stays. */
 function stripMarkup(text: string): string {
-  const withoutIncludes = replaceComments(text, (comment) => FENCE_MARK.repeat(comment.split(FENCE_MARK).length - 1)).replace(INCLUDE, '');
-  const marked = mapCodeSpans(withoutIncludes, (piece) => piece.replace(/<\/?[A-Za-z]/g, '\u0000$&'), (span) => span);
+  const bare = withoutIncludes(replaceComments(text, (comment) => FENCE_MARK.repeat(comment.split(FENCE_MARK).length - 1)));
+  const marked = mapCodeSpans(bare, (piece) => piece.replace(/<\/?[A-Za-z]/g, '\u0000$&'), (span) => span);
   return marked
     .replace(new RegExp(`\u0000(${TAG.source})`, 'g'), (_, tag: string) => {
       const shown = attributeText(tag);
@@ -509,9 +549,9 @@ export function measure(body: string): Measured {
 /** The `<include>` tags a page's prose holds, as the files they name. */
 export function includesOf(body: string): { file: string; cwd: boolean }[] {
   const prose = mapCodeSpans(replaceComments(scan(body).prose, () => ''), (piece) => piece, () => '');
-  return [...prose.matchAll(INCLUDE)].map((match) => {
-    const attributes = /^<include\b([^>]*?)\/?>/.exec(match[0])?.[1] ?? '';
-    const inner = />([\s\S]*?)<\/include>$/.exec(match[0])?.[1] ?? '';
+  return findIncludes(prose).map(({ tag }) => {
+    const attributes = /^<include\b([^>]*?)\/?>/.exec(tag)?.[1] ?? '';
+    const inner = tag.endsWith('</include>') ? tag.slice(tag.indexOf('>') + 1, -'</include>'.length) : '';
     return { file: inner.trim().replace(/#.*$/, ''), cwd: /\bcwd\b/.test(attributes) };
   });
 }
