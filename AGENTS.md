@@ -24,7 +24,7 @@
 - `src/server.ts`: the server entry. Search, Markdown copies, `llms.txt`, the sitemap and the Worker stages. It imports no React.
 - `src/mdx.ts`: the MDX components, code-highlighting options and the plugins that write the Markdown copy.
 - `src/vite.ts` and `src/page-limits.ts`: build-time helpers and the page-limits check.
-- `src/components/` and `src/lib/`: the code behind the entries. Each file has its test beside it.
+- `src/components/` and `src/lib/`: the code behind the entries. A test sits beside the file it tests.
 - `styles.css`: the design tokens and Fumadocs overrides. It scans `dist/` for Tailwind classes, so build before you test a site against it.
 - `scripts/`: the pack check and the pull request description check.
 - `dist/`: the build, never committed.

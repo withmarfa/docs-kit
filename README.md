@@ -14,7 +14,7 @@ docs-kit builds on a stack that your site already uses:
 
 * Node 22 or later.
 * A TanStack Start site on Cloudflare Workers, built with Vite and Tailwind CSS 4.
-* Fumadocs: `fumadocs-core` and `fumadocs-ui` 16.15.15 or later, and `fumadocs-mdx` 15.4.5 or later.
+* Fumadocs: `fumadocs-core` and `fumadocs-ui` 16.15.15 or later in version 16, and `fumadocs-mdx` 15.4.5 or later in version 15.
 
 The peer dependencies are `react`, `react-dom`, `fumadocs-core`, `fumadocs-ui`,
 `fumadocs-mdx`, `@tanstack/react-router` and `lucide-react`. `posthog-js` is an
@@ -111,8 +111,9 @@ export default defineConfig({
 
 ### Configure Vite
 
-`buildDefines` writes the build constants that the kit's components read:
-`__BUILD_COMMIT__`, `__BUILD_TIME__` and `__POSTHOG_KEY__`. `prerenderFilter`
+`buildDefines` writes the build constants that your site reads, such as in its
+`/version.json` route and its root route: `__BUILD_COMMIT__`, `__BUILD_TIME__`
+and `__POSTHOG_KEY__`. `prerenderFilter`
 keeps the routes that must stay on the Worker out of the prerendered files:
 
 ```ts
@@ -263,8 +264,8 @@ export const getMDXComponents = (components?: MDXComponents) =>
   getDocsKitMDXComponents({ ...siteComponents, ...components });
 ```
 
-The components are `Callout`, `Card`, `Cards`, `CodeBlockTabs`, `InCodeTabs`,
-`Terminal`, `Step` and `Steps`, and a code block that folds when it is long. A
+The components are `Callout`, `Card`, `Cards`, `CodeBlockTabs`, `Terminal`,
+`Step` and `Steps`, and a code block that folds when it is long. A
 component you pass wins over a kit component of the same name.
 
 ### Add the Markdown route

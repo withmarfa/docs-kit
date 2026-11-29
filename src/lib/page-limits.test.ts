@@ -37,6 +37,34 @@ describe('page limits: how a page is measured', () => {
     expect(wordsOf('a  b\tc\n\nd')).toBe(4);
   });
 
+  it('cuts links to their text and drops images', () => {
+    expect(wordsOf('See [the guide here](/a/b) now.')).toBe(5);
+    expect(wordsOf('![a diagram of it](/x.png) Then text.')).toBe(2);
+    expect(wordsOf('An [unclosed link and (a paren) stay.')).toBe(7);
+    expect(wordsOf('[one](a) [two](b) [three](c)')).toBe(3);
+    expect(wordsOf('[![badge](u)](link)')).toBe(0);
+    expect(wordsOf('[a ![img](x) b](y)')).toBe(2);
+    expect(wordsOf('[[![a](b)')).toBe(0);
+  });
+
+  it('treats a run of backticks as a span only where a run of the same length closes it', () => {
+    expect(includesOf('``<include>a.md</include>`` <include>b.md</include>')).toEqual([{ file: 'b.md', cwd: false }]);
+    expect(includesOf('`<include>a.md</include>` and ``x`` then `<include>c.md</include>')).toEqual([{ file: 'c.md', cwd: false }]);
+    expect(body('Keep `<Tag a="x y">` here <Card title="Shown words" />').words).toBe(7);
+  });
+
+  it('reads long runs of openers with no closer in one pass', () => {
+    expect(wordsOf('![a]('.repeat(60_000))).toBe(1);
+    expect(wordsOf('['.repeat(60_000))).toBe(0);
+    expect(includesOf('{/*'.repeat(60_000))).toEqual([]);
+    expect(includesOf('<!--'.repeat(60_000))).toEqual([]);
+    expect(includesOf('`'.repeat(60_000))).toEqual([]);
+    expect(includesOf('<include>'.repeat(60_000))).toEqual([]);
+    expect(includesOf(`${'<include>'.repeat(60_000)}a.md</include>`)).toHaveLength(1);
+    expect(includesOf('`a``b'.repeat(30_000))).toEqual([]);
+    expect(body(`${'{/* '.repeat(30_000)}${'<!-- '.repeat(30_000)}\n\nKept words.`).words).toBe(2);
+  });
+
   it('counts the text a reader sees in an attribute, and nothing that is an address, an identifier or a flag', () => {
     expect(body('<Card title="One two" description="Three four five" href="/a/long/address" />').words).toBe(5);
     expect(body("<Card title='Single quoted' />").words).toBe(2);
