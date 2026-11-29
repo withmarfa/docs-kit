@@ -17,8 +17,9 @@ describe('baseOptions', () => {
       links: [{ label: 'npm', href: 'https://www.npmjs.com/package/example', icon: null }],
     });
     expect(options.nav?.url).toBe('/home');
-    expect(options.githubUrl).toBe('https://github.com/example/repo');
-    expect(options.links).toEqual([
+    expect(options).not.toHaveProperty('githubUrl');
+    expect(options.links).toMatchObject([
+      { type: 'icon', label: 'GitHub', url: 'https://github.com/example/repo', external: true },
       { type: 'icon', label: 'npm', text: 'npm', url: 'https://www.npmjs.com/package/example', icon: null, external: true },
     ]);
   });

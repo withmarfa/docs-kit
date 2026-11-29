@@ -105,7 +105,11 @@ export default defineConfig({
 ```
 
 `codeOptions` takes the same options as Fumadocs's `rehypeCodeOptions`, such as
-`langs` for a custom grammar. `rehypeTableLabels` gives each table cell a
+`langs` for a custom grammar. It keeps Fumadocs's notation comments, which
+`styles.css` draws: end a line with `// [!code highlight]` for a quiet tint
+and a bar on the left, or `// [!code ++]` and `// [!code --]` for lines a
+change adds and removes. Use the comment syntax of the block's language. The
+Markdown copy of the page drops the comments and keeps the code. `rehypeTableLabels` gives each table cell a
 `data-label` so that tables stack on a phone.
 
 ### Configure Vite
@@ -195,7 +199,9 @@ export const { DocsHeader, DocsHomeHeader, sidebar } = createDocsHeaders({
 export const layoutOptions = () => baseOptions({ title: 'My Docs', githubUrl: 'https://github.com/example/docs' });
 ```
 
-A section with no `prefix` holds every page that no other section claims.
+A section with no `prefix` holds every page that no other section claims. When
+no section claims a page, such as a landing page or the 404 page, no pill or
+menu row shows as current; `sectionFor(sections, pathname)` returns `undefined`.
 Call `createDocsHeaders` once, at module scope, so that each slot keeps one
 identity.
 
@@ -220,6 +226,9 @@ sections are reachable another way:
   ```
 
   Without `sidebar`, the drawer shows Fumadocs's tab dropdown as before.
+
+`baseOptions` puts the drawer's icon links in the order of the phone menu: the
+`githubUrl` first, then the `links` you pass.
 
 ### Add the root route
 
@@ -431,6 +440,31 @@ export const Route = createFileRoute('/api/search')({
 
 `searchDocs(query, limit?)` returns `{ hits: [{ title, url, snippets }] }`, so
 the same index can serve a tool as well as the search box.
+
+The route answers the search box with one row per page, then at most three
+matches under it, each on a single line around the first match. `searchDocs`
+keeps the full snippets.
+
+To show those rows, pass the kit's `SearchDialog` to Fumadocs's `RootProvider`.
+`links` lists pages before anything is typed (`[name, url]`, as Fumadocs's own
+option); without it the box says what to type:
+
+```tsx
+import { SearchDialog } from '@withmarfa/docs-kit';
+
+<RootProvider
+  search={{
+    SearchDialog,
+    links: [
+      ['Get started', '/guides/start'],
+      ['API reference', '/reference/api'],
+    ],
+  }}
+>
+```
+
+`SearchDialog` asks `/api/search`; pass a different route as `api` through a
+small wrapper if yours differs.
 
 ### Write the Worker entry
 

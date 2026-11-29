@@ -39,9 +39,10 @@ export type DocsHeaderSite = {
 export function DocsHeader({ site, ...props }: ComponentProps<'header'> & { site: DocsHeaderSite }) {
   const { slots } = useNotebookLayout();
   const sidebar = slots.sidebar;
-  const open = sidebar?.useSidebar?.().open ?? false;
+  const drawer = sidebar?.useSidebar?.();
+  const open = drawer?.open ?? false;
   const toggle = useRef<HTMLButtonElement>(null);
-  useDrawerFocus(open, toggle);
+  useDrawerFocus(open, toggle, () => drawer?.setOpen(false));
 
   return (
     <header
@@ -79,14 +80,24 @@ const DRAWER_CLOSE = '#nd-sidebar-mobile [aria-controls="nd-sidebar-mobile"]';
 // Focus follows the drawer: into it when it opens, which `inert` would
 // otherwise drop to the page's start, and back to the menu button when it
 // closes with focus still inside it or lost. The drawer mounts a frame after
-// `open` changes, so the close button is looked up then.
-function useDrawerFocus(open: boolean, toggle: RefObject<HTMLButtonElement | null>) {
+// `open` changes, so the close button is looked up then. Escape closes it:
+// Fumadocs 16.15 has no handler, and a later one that also closes it is harmless.
+function useDrawerFocus(open: boolean, toggle: RefObject<HTMLButtonElement | null>, close: () => void) {
   const opened = useRef(false);
+  const closeRef = useRef(close);
+  closeRef.current = close;
   useEffect(() => {
     if (open) {
       opened.current = true;
       const frame = requestAnimationFrame(() => document.querySelector<HTMLElement>(DRAWER_CLOSE)?.focus());
-      return () => cancelAnimationFrame(frame);
+      const onKey = (event: KeyboardEvent) => {
+        if (event.key === 'Escape' && !event.defaultPrevented) closeRef.current();
+      };
+      document.addEventListener('keydown', onKey);
+      return () => {
+        cancelAnimationFrame(frame);
+        document.removeEventListener('keydown', onKey);
+      };
     }
     if (opened.current) {
       opened.current = false;

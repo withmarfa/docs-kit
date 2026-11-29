@@ -305,6 +305,11 @@ html > body[data-scroll-locked] {
     display: none;
   }
 }
+/* A section row's label starts where a page link's does, 8px in, so the
+   sections and the pages below them share one left edge. */
+.docs-kit-sections > a {
+  padding-inline: 0.5rem;
+}
 /* Narrower than Fumadocs' 268px, which leaves the page more room. */
 @media (min-width: 768px) {
   #nd-notebook-layout:has(#nd-sidebar) {
@@ -464,6 +469,18 @@ html > body[data-scroll-locked] {
   }
 }
 
+/* The description of a previous or next card runs to two lines, and the ellipsis
+   follows the second, where the stock card cuts the first at its edge. */
+.docs-kit-page-footer > a > p:last-child {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  text-overflow: ellipsis;
+}
+
 /* Code in a previous or next card's description, set like code in a sentence.
    The card is not inside the prose, so it needs its own rule. */
 .docs-kit-page-footer code {
@@ -472,6 +489,33 @@ html > body[data-scroll-locked] {
   background-color: var(--color-fd-muted);
   font-family: var(--font-mono);
   font-size: 0.875em;
+}
+
+/* ── Search box ───────────────────────────────────────────────────────────
+   SearchDialog lists a page's title, then at most three matches under it, each
+   on one line. A match that is still too long ends in an ellipsis at the edge
+   rather than wrapping to a paragraph. */
+.docs-kit-search-item > div.min-w-0 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.docs-kit-search-item > div.min-w-0 > p {
+  display: inline;
+}
+
+.docs-kit-search-item mark {
+  background-color: transparent;
+  color: var(--color-fd-foreground);
+  font-weight: 600;
+}
+
+.docs-kit-search-empty {
+  padding: 3rem 1rem;
+  color: var(--color-fd-muted-foreground);
+  font-size: 0.875rem;
+  text-align: center;
 }
 
 /* ── Code blocks ──────────────────────────────────────────────────────────
@@ -507,13 +551,41 @@ figure.shiki .fd-scroll-container {
   --padding-left: 1.125rem;
   --padding-right: 1.125rem;
 }
-/* A block with no header row keeps Copy in its top corner, so its first line
-   stops short of it. */
+/* A block with no header row keeps Copy in its top corner. Fumadocs sets the
+   right padding inline, so this one needs !important to keep a line's end
+   clear of the button. A line that scrolls sideways still passes under the
+   button, so the button has the block's fill and a fade on its left. */
+figure.shiki {
+  --docs-kit-code-bg: var(--color-fd-card);
+}
 figure.shiki:not(:has(figcaption)) .fd-scroll-container {
-  --padding-right: 3rem;
+  --padding-right: 3rem !important;
 }
 figure.shiki:not(:has(figcaption)) > div.absolute {
   top: 0.5625rem;
+  right: 0.5rem;
+  background-color: var(--docs-kit-code-bg);
+  backdrop-filter: none;
+}
+figure.shiki:not(:has(figcaption)) > div.absolute::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  right: 100%;
+  width: 1.5rem;
+  background: linear-gradient(to right, transparent, var(--docs-kit-code-bg));
+  pointer-events: none;
+}
+/* The strip between the button and the block's edge, so a line that scrolls
+   under the button does not show again past it. */
+figure.shiki:not(:has(figcaption)) > div.absolute::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 100%;
+  width: 0.5rem;
+  background-color: var(--docs-kit-code-bg);
+  pointer-events: none;
 }
 
 /* The header row of a block on its own. */
@@ -642,6 +714,10 @@ figure.shiki button[aria-live][data-checked] {
   background: none;
   backdrop-filter: none;
 }
+:is(div[data-orientation='horizontal'].bg-fd-card, div[data-orientation='horizontal'].bg-fd-secondary:has(> [role='tabpanel'] > figure.shiki:only-child)) > [role='tabpanel'] figure.shiki > div.absolute::before,
+:is(div[data-orientation='horizontal'].bg-fd-card, div[data-orientation='horizontal'].bg-fd-secondary:has(> [role='tabpanel'] > figure.shiki:only-child)) > [role='tabpanel'] figure.shiki > div.absolute::after {
+  display: none;
+}
 
 /* The other tab sets, such as two ways to claim an instance: one surface with
    its tabs above a hairline. */
@@ -692,8 +768,25 @@ div[data-orientation='horizontal']:not(.bg-fd-card):not(:has(> [role='tabpanel']
 /* A code block inside that panel takes a soft fill, so a white card does not
    sit inside a white card. */
 div[data-orientation='horizontal']:not(.bg-fd-card):not(:has(> [role='tabpanel'] > figure.shiki:only-child)):has(> [role='tablist']) > [role='tabpanel'] :is(figure.shiki, .docs-kit-fold) {
+  --docs-kit-code-bg: var(--color-fd-muted);
   border-color: transparent;
   background-color: var(--color-fd-muted);
+}
+
+/* ── Highlighted and changed lines ────────────────────────────────────────
+   A line a page marks with `// [!code highlight]` takes a quiet tint across the
+   block and a 2px bar on its left in the text color. `// [!code ++]` and
+   `// [!code --]` mark lines a before-and-after example adds and removes, with
+   Fumadocs's marker in the gutter and its tint of green or red. Shiki's
+   notation transformers are on in `codeOptions`, and the copy of the page
+   drops the comments. */
+figure.shiki .line.highlighted {
+  background-color: color-mix(in oklab, var(--color-fd-foreground) 6%, transparent);
+}
+figure.shiki .line.highlighted::after {
+  width: 2px;
+  border-left: 0;
+  background-color: var(--color-fd-foreground);
 }
 
 /* ── Long code and terminals ──────────────────────────────────────────────
@@ -763,19 +856,26 @@ div[data-orientation='horizontal']:not(.bg-fd-card):not(:has(> [role='tabpanel']
   color: var(--color-fd-muted-foreground) !important;
 }
 
-/* At phone width a block's lines wrap instead of scrolling sideways, so a
-   command with an ID or a hash shows whole, and a wrapped line is indented
-   so it reads as the line before it going on. Copy still takes each line as
-   written. */
-@media (max-width: 40rem) {
+/* Below 1024px a block's lines wrap instead of scrolling sideways, so a
+   command with an ID or a hash shows whole, and a wrapped line is indented so
+   it reads as the line before it going on. From 768px the docs sidebar still
+   takes 268px, which leaves a page under 500px of text: a long line there
+   would be cut off at the edge with nothing to say it scrolls. The indent is
+   added to the block's own padding, so a first line does not touch the border.
+   The doubled class out-ranks Fumadocs's own padding on a line, which sets it
+   under a longer selector. Copy still takes each line as written. */
+@media (max-width: 63.9375rem) {
   figure.shiki pre {
     width: auto;
   }
-  figure.shiki pre .line {
-    padding-inline-start: 2ch;
+  figure.shiki.shiki pre .line {
+    padding-inline-start: calc(var(--padding-left) + 2ch);
     text-indent: -2ch;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+  figure.shiki.shiki[data-line-numbers] pre .line {
+    padding-inline-start: calc(var(--padding-left) + 7 * var(--spacing) + 2ch);
   }
 }
 

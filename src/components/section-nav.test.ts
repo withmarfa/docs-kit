@@ -25,12 +25,13 @@ describe('createSections and sectionFor', () => {
     expect(sectionFor(sections, '/references')).toBe('Home');
   });
 
-  it('falls back to the first section when none claims the page', () => {
+  it('names no section when none claims the page', () => {
     const onlyPrefixed = createSections([
       { label: 'A', href: '/a/x', prefix: '/a' },
       { label: 'B', href: '/b/x', prefix: '/b' },
     ]);
-    expect(sectionFor(onlyPrefixed, '/elsewhere')).toBe('A');
+    expect(sectionFor(onlyPrefixed, '/elsewhere')).toBeUndefined();
+    expect(sectionFor(onlyPrefixed, '/')).toBeUndefined();
   });
 
   it('has no section for a site with none', () => {

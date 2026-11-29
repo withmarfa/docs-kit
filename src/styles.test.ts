@@ -36,4 +36,18 @@ describe('styles.css', () => {
     expect(later).toContain('white-space: normal');
     expect(later).toContain('overflow-wrap: break-word');
   });
+
+  it('wraps code below 1024px with a hanging indent that adds to the block padding', () => {
+    const wrap = css.match(/@media \(max-width: 63\.9375rem\) \{([\s\S]*?)\n\}/)?.[1] ?? '';
+    // Fumadocs sets a line's padding under a three-class selector, so the rule
+    // repeats `.shiki` to out-rank it; a single class leaves the first line on the border.
+    expect(wrap).toContain('figure.shiki.shiki pre .line');
+    expect(wrap).toContain('padding-inline-start: calc(var(--padding-left) + 2ch)');
+    expect(wrap).toContain('text-indent: -2ch');
+  });
+
+  it('gives the copy button of a block with no title its own fill and a fade', () => {
+    expect(css).toMatch(/figure\.shiki:not\(:has\(figcaption\)\) > div\.absolute::before/);
+    expect(css).toMatch(/figure\.shiki:not\(:has\(figcaption\)\) > div\.absolute::after/);
+  });
 });

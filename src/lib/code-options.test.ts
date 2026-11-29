@@ -25,3 +25,17 @@ describe('codeOptions', () => {
     expect(props).not.toHaveProperty('status');
   });
 });
+
+describe('codeOptions notation', () => {
+  const names = (codeOptions().transformers ?? []).map((transformer) => transformer.name);
+
+  it('marks lines a page flags: highlighted, added, removed and focused', () => {
+    expect(names).toEqual(
+      expect.arrayContaining([
+        '@shikijs/transformers:notation-highlight',
+        '@shikijs/transformers:notation-diff',
+        '@shikijs/transformers:notation-focus',
+      ]),
+    );
+  });
+});
