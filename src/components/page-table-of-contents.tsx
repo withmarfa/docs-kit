@@ -1,10 +1,6 @@
 
-import { TOCItem } from 'fumadocs-core/toc';
-import {
-  TOCScrollArea,
-  useItems,
-  useTOCItems,
-} from 'fumadocs-ui/components/toc';
+import { TOCItem, useActiveAnchors } from 'fumadocs-core/toc';
+import { TOCScrollArea, useTOCItems } from 'fumadocs-ui/components/toc';
 import { ChevronDown, Text } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 
@@ -13,8 +9,12 @@ function headingIndent(depth: number): string | undefined {
   return `${(depth - 2) * 0.75}rem`;
 }
 
+// Fumadocs marks every heading in view as active, so two or three entries can
+// read as current at once. The list marks the first of them, which is the one
+// at the top of the page's text; with none in view, Fumadocs keeps the nearest.
 function PageTableOfContentsList({ onSelect }: { onSelect?: () => void }) {
   const items = useTOCItems();
+  const [current] = useActiveAnchors();
 
   return (
     <nav aria-label="On this page" className="flex flex-col">
@@ -22,6 +22,7 @@ function PageTableOfContentsList({ onSelect }: { onSelect?: () => void }) {
         <TOCItem
           key={item.url}
           href={item.url}
+          data-active={String(item.url === `#${current}`)}
           className="py-1.5 text-sm text-fd-muted-foreground transition-colors wrap-anywhere hover:text-fd-accent-foreground data-[active=true]:font-medium data-[active=true]:text-fd-primary"
           style={{ paddingInlineStart: headingIndent(item.depth) }}
           onClick={onSelect}
@@ -66,14 +67,12 @@ export function PageTableOfContents() {
 
 export function PageTableOfContentsPopover() {
   const items = useTOCItems();
-  const activeItems = useItems();
+  const [current] = useActiveAnchors();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const contentId = useId();
-  const activeTitle = [...activeItems]
-    .reverse()
-    .find((item) => item.active)?.original.title;
+  const activeTitle = items.find((item) => item.url === `#${current}`)?.title;
 
   useEffect(() => {
     if (!open) return;
