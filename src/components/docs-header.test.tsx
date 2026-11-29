@@ -10,7 +10,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 // The sidebar's state, trigger and drawer as Fumadocs draws them: the trigger
 // is a button named for the state, and the open drawer holds a close button of
-// its own that controls the same drawer.
+// its own that controls the same drawer, which the stylesheet hides.
 let setOpen: (open: boolean) => void = () => {};
 let isOpen = false;
 vi.mock('fumadocs-ui/layouts/notebook', () => ({
@@ -38,6 +38,8 @@ vi.mock('@tanstack/react-router', () => ({ useRouterState: () => '/' }));
 
 const { DocsHeader } = await import('./docs-header');
 
+let withCurrent = false;
+
 function Page() {
   const [open, set] = useState(false);
   isOpen = open;
@@ -49,6 +51,11 @@ function Page() {
         <aside id="nd-sidebar-mobile">
           <button type="button" aria-label="Close Sidebar" aria-controls="nd-sidebar-mobile" onClick={() => set(false)} />
           <a href="/next">Next</a>
+          {withCurrent ? (
+            <a href="/current" data-active="true">
+              Current
+            </a>
+          ) : null}
         </aside>
       ) : null}
     </>
@@ -74,31 +81,41 @@ const toggle = () => container.querySelector<HTMLButtonElement>('header [aria-co
 const drawerClose = () => container.querySelector<HTMLButtonElement>('#nd-sidebar-mobile button')!;
 
 describe('the menu button on a phone', () => {
-  it('is the only control for the sidebar while the drawer is shut', () => {
+  it('is the control for the sidebar while the drawer is shut', () => {
     expect(toggle().getAttribute('aria-label')).toBe('Open Sidebar');
     expect(toggle().hasAttribute('inert')).toBe(false);
   });
 
-  it('leaves the accessibility tree and the tab order while the drawer is open, so one Close Sidebar remains', () => {
+  it('stays live and rises above the drawer when it opens, so it closes the drawer from where it opened it', () => {
+    expect(container.querySelector('header')!.className).not.toContain('max-md:z-[45]');
     act(() => toggle().click());
-    expect(toggle().hasAttribute('inert')).toBe(true);
-    const live = [...container.querySelectorAll<HTMLElement>('[aria-controls="nd-sidebar-mobile"]')].filter(
-      (element) => !element.closest('[inert]'),
-    );
-    expect(live).toEqual([drawerClose()]);
+    expect(toggle().hasAttribute('inert')).toBe(false);
+    expect(toggle().getAttribute('aria-label')).toBe('Close Sidebar');
+    expect(container.querySelector('header')!.className).toContain('max-md:z-[45]');
+    act(() => toggle().click());
+    expect(container.querySelector('#nd-sidebar-mobile')).toBeNull();
   });
 
-  it('hands focus to the drawer when it opens', async () => {
+  it('hands focus to the first link of the drawer when it opens', async () => {
     toggle().focus();
     act(() => toggle().click());
     await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
-    expect(document.activeElement).toBe(drawerClose());
+    expect(document.activeElement).toBe(container.querySelector('#nd-sidebar-mobile a'));
+  });
+
+  it('hands focus to the current page when the drawer marks one', async () => {
+    withCurrent = true;
+    act(() => root.render(<Page />));
+    act(() => toggle().click());
+    await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    expect(document.activeElement?.textContent).toBe('Current');
+    withCurrent = false;
   });
 
   it('takes focus back when the drawer closes with focus inside it', () => {
     act(() => toggle().click());
+    drawerClose().focus();
     act(() => drawerClose().click());
-    expect(toggle().hasAttribute('inert')).toBe(false);
     expect(document.activeElement).toBe(toggle());
   });
 

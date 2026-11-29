@@ -8,7 +8,7 @@ import { getDocsKitMDXComponents } from './mdx-components';
 // first paint and its prerender happen.
 describe('MDX components', () => {
   // The map is typed as an MDX map, where any entry may be missing or nested; a page uses these as components.
-  const { Tabs, Tab, Steps, Step, TypeTable, Accordions, Accordion, Files, Folder, File, Terminal, pre: Pre } =
+  const { Tabs, Tab, Steps, Step, TypeTable, Accordions, Accordion, Files, Folder, File, Terminal, table: Table, pre: Pre } =
     getDocsKitMDXComponents() as Record<string, ComponentType<any>>;
 
   // A fenced block as rehype-code hands it to `pre`: a `code` of `span.line`s.
@@ -118,6 +118,19 @@ describe('MDX components', () => {
     );
     expect(html).toContain('docs');
     expect(html).toContain('index.mdx');
+  });
+
+  it('draws a table in the box the stylesheet reads its width from', () => {
+    const html = renderToStaticMarkup(
+      <Table>
+        <tbody>
+          <tr>
+            <td>Cell</td>
+          </tr>
+        </tbody>
+      </Table>,
+    );
+    expect(html).toMatch(/^<div class="docs-kit-table [^"]*"><table>/);
   });
 
   it('takes a site\'s own component over the kit\'s of the same name, and keeps the rest', () => {

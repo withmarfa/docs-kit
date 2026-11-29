@@ -284,6 +284,15 @@ describe('the search box route', () => {
     for (const r of rows.filter((r) => r.type !== 'page')) expect(r.content.length).toBeLessThan(130);
   });
 
+  it('starts a breadcrumb at the section, not at the site\'s own name', async () => {
+    const { searchServer } = createSearch(fakeSource());
+    const response = await searchServer.GET(new Request('https://docs.test/api/search?query=deploy'));
+    const rows = (await response.json()) as { url: string; breadcrumbs?: string[] }[];
+    const deploy = rows.find((r) => r.url === '/run/deploy' && r.breadcrumbs);
+    expect(deploy?.breadcrumbs?.[0]).toBe('Run');
+    expect(rows.flatMap((r) => r.breadcrumbs ?? [])).not.toContain('Docs');
+  });
+
   it('answers a query with nothing in it with an empty list', async () => {
     const { searchServer } = createSearch(source());
     const response = await searchServer.GET(new Request('https://docs.test/api/search?query='));

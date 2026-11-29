@@ -73,6 +73,26 @@ describe('the menu on a page outside the docs layout', () => {
     expect(order).toEqual(['nav', 'a', 'button']);
   });
 
+  it('fills the screen under the bar, with the links and appearance control pinned at its foot, as in the docs drawer', () => {
+    render();
+    act(() => button().click());
+    expect(panel()!.className).toContain('inset-x-0');
+    expect(panel()!.className).toContain('h-[calc(100dvh-3.5rem-1px)]');
+    const row = panel()!.querySelector('[data-theme-toggle]')!.parentElement!;
+    expect(row.className).toContain('mt-auto');
+    expect(row.querySelector('a[aria-label="GitHub"]')).not.toBeNull();
+  });
+
+  it('marks the current section with weight and colour, and no fill, so it differs from the current page\'s pill', () => {
+    pathname = '/playground';
+    render();
+    act(() => button().click());
+    const current = panel()!.querySelector('nav a[aria-current="true"]')!;
+    expect(current.getAttribute('data-current')).toBe('true');
+    expect(current.hasAttribute('data-active')).toBe(false);
+    expect(current.className).not.toContain('data-[current=true]:bg-');
+  });
+
   it('marks the section that holds the current page', () => {
     pathname = '/playground';
     render();

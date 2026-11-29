@@ -66,6 +66,16 @@ The kit's body, link, code and table styles skip anything inside a `not-prose`
 element, so a box that draws its own table, list or heading keeps its own
 layout.
 
+A table sits in a `docs-kit-table` box that `getDocsKitMDXComponents` draws
+around it, so the box's width, not the screen's, decides the layout. A table of
+up to five columns has fixed columns: the first takes 45% of a two-column table
+and 30% of a three-column one, so tables on a page share their lines. Where the
+box is narrower than 35rem, each row stacks as an entry. A site that registers
+its own `table` component must keep that box (`<div className="docs-kit-table
+relative my-6 overflow-auto prose-no-margin">`) or its tables never stack.
+A heading that is only a name in code, such as a member on a reference page,
+draws as plain monospace text with no chip.
+
 ### Configure the MDX source
 
 In `source.config.ts`, import from `@withmarfa/docs-kit/config`, not from `/mdx`: the config entry reaches Fumadocs's Node-only plugins, and `/mdx` stays free of them so a page can load it in the browser. Use `codeOptions` for code highlighting and
@@ -214,8 +224,9 @@ sections are reachable another way:
 
 - **A page outside the docs layout** (`DocsHomeHeader`, such as a landing page
   or the 404 page) gets one menu button. It opens a panel under the bar with the
-  sections, then the icon links and the appearance control. The panel closes on
-  navigation, on Escape and on the button, and moves focus into itself and back.
+  sections, then the icon links and the appearance control at its foot. The panel
+  closes on navigation, on Escape and on the button, and moves focus into itself
+  and back.
 - **A page in the docs layout** (`DocsHeader`) lists the sections at the top of
   the phone drawer, and of the desktop sidebar below 1024px, when you pass the
   `sidebar` slot and turn off Fumadocs's own tabs, whose dropdown lists only the
@@ -226,6 +237,11 @@ sections are reachable another way:
   ```
 
   Without `sidebar`, the drawer shows Fumadocs's tab dropdown as before.
+
+  On a phone the drawer is the same pattern as the landing menu: it fills the
+  screen under the bar, the bar's menu button turns into the close control where
+  it was, the current section is bold and the current page keeps its pill, and the
+  icon links and appearance control sit at the foot.
 
 `baseOptions` puts the drawer's icon links in the order of the phone menu: the
 `githubUrl` first, then the `links` you pass.
@@ -442,8 +458,10 @@ export const Route = createFileRoute('/api/search')({
 the same index can serve a tool as well as the search box.
 
 The route answers the search box with one row per page, then at most three
-matches under it, each on a single line around the first match. `searchDocs`
-keeps the full snippets.
+matches under it, each on a single line around the first match, ending in an
+ellipsis where it is cut. A breadcrumb starts at the section, not at the site's
+name. `searchDocs` keeps the full snippets. Below 768px the box's Escape chip
+reads "Close", since a phone has no Escape key.
 
 To show those rows, pass the kit's `SearchDialog` to Fumadocs's `RootProvider`.
 `links` lists pages before anything is typed (`[name, url]`, as Fumadocs's own

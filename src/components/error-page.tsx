@@ -33,22 +33,22 @@ export function ErrorPage({
           Real navigations rather than a reload handler. This component renders
           inside a boundary that may itself have failed to hydrate, and an
           anchor works with no JavaScript running at all. The primary action
-          comes last, on the right, as on the console and the website.
+          comes first, and both are the size of a site's main buttons.
         */}
+        <a
+          href={primaryHref}
+          className="inline-flex h-10 items-center rounded-lg bg-fd-primary px-4 text-sm font-medium text-fd-primary-foreground transition-opacity duration-150 hover:opacity-85"
+        >
+          {primaryLabel}
+        </a>
         {secondaryHref && secondaryLabel ? (
           <a
             href={secondaryHref}
-            className="inline-flex h-8 items-center rounded-md border bg-fd-card px-3 text-[0.8125rem] font-medium text-fd-foreground transition-colors duration-150 hover:bg-fd-accent"
+            className="inline-flex h-10 items-center rounded-lg border bg-fd-card px-4 text-sm font-medium text-fd-foreground transition-colors duration-150 hover:bg-fd-accent"
           >
             {secondaryLabel}
           </a>
         ) : null}
-        <a
-          href={primaryHref}
-          className="inline-flex h-8 items-center rounded-md bg-fd-primary px-3 text-[0.8125rem] font-medium text-fd-primary-foreground transition-opacity duration-150 hover:opacity-85"
-        >
-          {primaryLabel}
-        </a>
       </div>
     </div>
   );

@@ -56,6 +56,15 @@ describe('headTitle', () => {
     expect(head.meta).toContainEqual({ property: 'og:title', content: 'Run overview' });
   });
 
+  it('leaves the suffix off only when the title starts with the whole site name', () => {
+    expect(headTitle(site, { title: 'Example Docs' }).title).toBe('Example Docs');
+    expect(headTitle(site, { title: 'Example Docs: a shared data layer' }).title).toBe('Example Docs: a shared data layer');
+    expect(headTitle(site, { title: 'Example Docs, for owners' }).title).toBe('Example Docs, for owners');
+    expect(headTitle(site, { title: 'Example DocsEditor' }).title).toBe('Example DocsEditor | Example Docs');
+    expect(headTitle({ name: 'InkKit' }, { title: 'InkKitEditor' }).title).toBe('InkKitEditor | InkKit');
+    expect(headTitle({ name: 'C++ (kit)' }, { title: 'C++ (kit) guide' }).title).toBe('C++ (kit) guide');
+  });
+
   it('falls back to the title when there is no headTitle', () => {
     expect(headTitle(site, { title: 'Overview' })).toEqual({ title: 'Overview | Example Docs', ogTitle: 'Overview' });
   });
