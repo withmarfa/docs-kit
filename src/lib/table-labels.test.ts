@@ -90,3 +90,74 @@ describe('rehypeTableLabels', () => {
     expect(marked(block)).toBe(false);
   });
 });
+
+describe('breaks in long code in a table', () => {
+  const code = (...children: HastNode[]): HastNode => ({
+    type: 'element',
+    tagName: 'code',
+    properties: {},
+    children,
+  });
+  const plain = (value: string): HastNode => ({ type: 'text', value });
+  const inCell = (node: HastNode, column = 1): HastNode => {
+    const cells = [cell('td', 'name'), cell('td', '')];
+    cells[column] = { type: 'element', tagName: 'td', properties: {}, children: [node] };
+    return { ...table(['A', 'B'], ['x', 'y']), children: [{ type: 'element', tagName: 'tbody', children: [{ type: 'element', tagName: 'tr', children: cells }] }] };
+  };
+  const render = (node: HastNode): string =>
+    node.type === 'text' ? (node.value ?? '') : node.tagName === 'wbr' ? '|' : (node.children ?? []).map(render).join('');
+  const copy = (node: HastNode): string =>
+    node.type === 'text' ? (node.value ?? '') : (node.children ?? []).map(copy).join('');
+
+  it('adds a break after each separator and before a camelCase capital, and no character', () => {
+    const node = code(plain('mcp_fetch_timeout_seconds'));
+    const tree = inCell(node);
+    rehypeTableLabels()(tree);
+    expect(render(node)).toBe('mcp_|fetch_|timeout_|seconds');
+    expect(copy(node)).toBe('mcp_fetch_timeout_seconds');
+
+    const mixed = code(plain('api/v1/getDocumentByIdentifier.json'));
+    rehypeTableLabels()(inCell(mixed));
+    expect(render(mixed)).toBe('api/|v1/|get|Document|By|Identifier.|json');
+    expect(copy(mixed)).toBe('api/v1/getDocumentByIdentifier.json');
+  });
+
+  it('leaves short code whole', () => {
+    const node = code(plain('invalid-argument'));
+    rehypeTableLabels()(inCell(node));
+    expect(render(node)).toBe('invalid-argument');
+  });
+
+  it('does not break between consecutive separators or after a trailing one', () => {
+    const node = code(plain('a_very_long_prefix__with_double_and_trailing_'));
+    rehypeTableLabels()(inCell(node));
+    expect(render(node)).toBe('a_|very_|long_|prefix__|with_|double_|and_|trailing_');
+  });
+
+  it('breaks inside highlighted spans, and leaves code outside a table and in a block alone', () => {
+    const span: HastNode = { type: 'element', tagName: 'span', properties: {}, children: [plain('some_long_identifier_name_here_x')] };
+    const highlighted = code(span);
+    rehypeTableLabels()(inCell(highlighted));
+    expect(render(highlighted)).toBe('some_|long_|identifier_|name_|here_|x');
+
+    const prose = code(plain('some_long_identifier_name_here_x'));
+    const block = code(plain('some_long_identifier_name_here_x'));
+    const tree: HastNode = {
+      type: 'element',
+      tagName: 'root',
+      children: [
+        { type: 'element', tagName: 'p', children: [prose] },
+        { type: 'element', tagName: 'pre', children: [block] },
+      ],
+    };
+    rehypeTableLabels()(tree);
+    expect([render(prose), render(block)]).toEqual(['some_long_identifier_name_here_x', 'some_long_identifier_name_here_x']);
+  });
+
+  it('breaks the same text once when tables nest', () => {
+    const node = code(plain('some_long_identifier_name_here_x'));
+    const outer = inCell({ type: 'element', tagName: 'div', children: [inCell(node)] });
+    rehypeTableLabels()(outer);
+    expect(render(node)).toBe('some_|long_|identifier_|name_|here_|x');
+  });
+});

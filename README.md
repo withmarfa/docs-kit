@@ -121,7 +121,10 @@ and a bar on the left, or `// [!code ++]` and `// [!code --]` for lines a
 change adds and removes. Use the comment syntax of the block's language. The
 Markdown copy of the page drops the comments and keeps the code. `rehypeTableLabels` gives each table cell after the
 first a `data-label` so that tables stack on a phone, and marks short inline code
-`data-short` so that it stays on one line.
+`data-short` so that it stays on one line. Long inline code in a table cell
+gets a break opportunity after each `_`, `-`, `.` and `/` and before a camelCase
+capital, so it wraps at its own seams before it breaks inside a word. Copying
+the code still gives its text unchanged.
 
 ### Configure Vite
 
