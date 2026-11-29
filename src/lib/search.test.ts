@@ -259,3 +259,40 @@ describe('trimmed passages', () => {
   });
 });
 
+
+describe('the search box route', () => {
+  const body = Array.from({ length: 6 }, (_, i) => `Snapshot ${i} is taken. ${'Filler words. '.repeat(30)}`);
+  const source = () =>
+    fakeSource([
+      {
+        ...written('run/snapshots', 'Snapshots', 'x'),
+        data: {
+          ...written('run/snapshots', 'Snapshots', 'x').data,
+          structuredData: { headings: [], contents: body.map((content) => ({ content })) },
+        },
+      },
+      written('run/restore', 'Restore', 'Restore a snapshot.'),
+    ]);
+
+  it('shows at most three rows under a page, each on one line', async () => {
+    const { searchServer } = createSearch(source());
+    const response = await searchServer.GET(new Request('https://docs.test/api/search?query=snapshot'));
+    const rows = (await response.json()) as { type: string; content: string; url: string }[];
+    const snapshots = rows.filter((r) => r.url.startsWith('/run/snapshots'));
+    expect(snapshots.filter((r) => r.type !== 'page').length).toBeLessThanOrEqual(3);
+    expect(rows.some((r) => r.url.startsWith('/run/restore'))).toBe(true);
+    for (const r of rows.filter((r) => r.type !== 'page')) expect(r.content.length).toBeLessThan(130);
+  });
+
+  it('answers a query with nothing in it with an empty list', async () => {
+    const { searchServer } = createSearch(source());
+    const response = await searchServer.GET(new Request('https://docs.test/api/search?query='));
+    expect(await response.json()).toEqual([]);
+  });
+
+  it('leaves the raw rows to the tools that search it', async () => {
+    const { searchServer } = createSearch(source());
+    const rows = await searchServer.search('snapshot');
+    expect(rows.filter((r) => r.url.startsWith('/run/snapshots') && r.type !== 'page').length).toBeGreaterThan(3);
+  });
+});

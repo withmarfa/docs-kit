@@ -16,6 +16,7 @@
 import { createFromSource, type QueryOptions, type SearchAPI } from 'fumadocs-core/search/server';
 import type { DocsSource, SourcePage } from './source';
 import { trimTrailingSlashes } from './canonical';
+import { shapeRows, type SearchRow } from './search-results';
 
 /** Words a reader types around the one that matters. Dropped from a query, never from the index. */
 const STOP_WORDS = new Set([
@@ -462,7 +463,13 @@ export function createSearch(source: SearchSource, ranking: SearchRanking = {}):
         tokenize: (raw, _language, property) => tokenizeSearchText(raw, property === undefined),
       },
     });
+    const answer = server.GET;
     return Object.assign(server, {
+      /** What the search box shows, from `answer`: Fumadocs's rows, a few to a page and one line each. */
+      async GET(request: Request) {
+        const response = await answer(request);
+        return Response.json(shapeRows((await response.json()) as SearchRow[]));
+      },
       /** Each page's best BM25 score for a query that was just searched. */
       pageScores(query: string): Map<string, number> {
         const found = scores.get(query);

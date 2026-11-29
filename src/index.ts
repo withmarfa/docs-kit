@@ -11,6 +11,8 @@ export { PageHeader, pageDescriptionClass, pageTitleClass } from './components/p
 export type { PageHeaderProps } from './components/page-header';
 export { PageTableOfContents, PageTableOfContentsPopover } from './components/page-table-of-contents';
 export { PointerFocus } from './components/pointer-focus';
+export { SearchDialog } from './components/search-dialog';
+export type { SearchDialogProps } from './components/search-dialog';
 export { SectionNav, createSections, sectionFor } from './components/section-nav';
 export type { Section, SectionSpec } from './components/section-nav';
 export { GitHubIcon, HeaderBar, IconLink, NpmIcon, SearchButton, iconButton } from './components/site-header';
