@@ -1,0 +1,16 @@
+{
+  "kinds": {
+    "how-to": { "words": 40, "codeBlocks": 2, "h2": 3, "fenceLines": 10, "textFenceLines": 4 },
+    "reference": {}
+  },
+  "terminalLines": 6,
+  "startTerminalLines": 3,
+  "jobWords": 12,
+  "titleWords": 6,
+  "descriptionWords": 12,
+  "folders": {
+    "guides": { "kind": "how-to" },
+    "reference": { "limit": 200, "reason": "A lookup page: the table of settings." }
+  },
+  "pages": {}
+}

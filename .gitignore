@@ -1,0 +1,9 @@
+node_modules
+dist
+*.tgz
+.DS_Store
+.cache
+.vite
+
+# Agent worktrees: transient checkouts, never part of the repository
+.claude/worktrees/
