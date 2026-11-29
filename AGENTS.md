@@ -46,7 +46,7 @@ pnpm pack:check    # packs the package and reads the tarball
 
 ## Release
 
-Push a tag `v<version>` that matches `package.json`. The release workflow builds and tests the package, attaches its tarball to a GitHub release and publishes it to npm through trusted publishing (environment `npm`; no token). A prerelease goes out under the `alpha` tag. A rerun of the publish job skips a version npm already has. Use the smallest version increment that describes compatibility; a version with a hyphen is a prerelease.
+Push a tag `v<version>` that matches `package.json`. The release workflow builds and tests the package, attaches its tarball to a GitHub release and publishes it to npm through trusted publishing (environment `npm`; no token). A prerelease goes out under the `latest` tag while npm has no stable version, and under `alpha` after that, so `latest` never names an older prerelease. A rerun of the publish job skips a version npm already has. Use the smallest version increment that describes compatibility; a version with a hyphen is a prerelease.
 
 ## Code Review Rules
 
