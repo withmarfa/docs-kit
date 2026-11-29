@@ -1,9 +1,13 @@
 import { CodeBlock, Pre } from 'fumadocs-ui/components/codeblock';
+import { buttonVariants } from 'fumadocs-ui/components/ui/button';
+import { useCopyButton } from 'fumadocs-ui/utils/use-copy-button';
+import { Check, Copy } from 'lucide-react';
 import {
   Children,
   createContext,
   createElement,
   isValidElement,
+  useRef,
   useState,
   type ComponentProps,
   type ReactElement,
@@ -55,9 +59,43 @@ function Status({ code }: { code: string }) {
 }
 
 /**
+ * Copy, with the two-squares icon the page's Copy Markdown button uses;
+ * Fumadocs draws a clipboard. It reads the block's first `pre`, as Fumadocs
+ * does, so a terminal's output is left out, and writes `.nd-copy-ignore`
+ * spans as line breaks.
+ */
+function CopyCode() {
+  const button = useRef<HTMLButtonElement>(null);
+  const [checked, onClick] = useCopyButton(() => {
+    const pre = button.current?.closest('figure')?.getElementsByTagName('pre').item(0);
+    if (!pre) return;
+    const clone = pre.cloneNode(true) as HTMLElement;
+    clone.querySelectorAll('.nd-copy-ignore').forEach((node) => node.replaceWith('\n'));
+    return navigator.clipboard.writeText(clone.textContent ?? '');
+  });
+  return (
+    <button
+      ref={button}
+      type="button"
+      data-checked={checked || undefined}
+      aria-live="polite"
+      className={buttonVariants({
+        size: 'icon-xs',
+        className: 'hover:text-fd-accent-foreground data-checked:text-fd-accent-foreground',
+      })}
+      onClick={onClick}
+    >
+      {checked ? <Check /> : <Copy />}
+      <span className="sr-only">{checked ? 'Copied text' : 'Copy text'}</span>
+    </button>
+  );
+}
+
+/**
  * The header's right-hand side: an optional note or status chip, then Copy.
  * Fumadocs calls this where it draws its Copy button, so the extras sit
- * in the same row without a header of our own.
+ * in the same row without a header of our own. It also stands in for the
+ * button itself, which it draws when Fumadocs would have drawn its own.
  */
 function actions(note: string | undefined, status: string | undefined) {
   return function Actions({ className, children }: ComponentProps<'div'>) {
@@ -65,7 +103,7 @@ function actions(note: string | undefined, status: string | undefined) {
       <>
         {note ? <span className="docs-kit-code-note">{note}</span> : null}
         {status ? <Status code={status} /> : null}
-        <div className={cn('empty:hidden', className)}>{children}</div>
+        <div className={cn('empty:hidden', className)}>{children ? <CopyCode /> : null}</div>
       </>
     );
   };
@@ -115,7 +153,7 @@ function CodeBlockCard({
           <CodeBlock
             {...block}
             title={header ? title || NO_TITLE : undefined}
-            Actions={header ? actions(note, status) : undefined}
+            Actions={actions(header ? note : undefined, header ? status : undefined)}
           >
             {children}
           </CodeBlock>
