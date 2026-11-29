@@ -1,0 +1,470 @@
+# docs-kit
+
+docs-kit is the shared look and plumbing of WithMarfa's documentation sites. It
+holds the Fumadocs layout, the MDX components, the styles, the agent-facing
+routes (`llms.txt`, Markdown copies of pages, the sitemap), the search and the
+Cloudflare Worker stages that docs.marfa.so and InkKit's docs both build on.
+
+The package is `@withmarfa/docs-kit`. It is ESM only and written in
+TypeScript.
+
+## Before you begin
+
+docs-kit builds on a stack that your site already uses:
+
+* Node 22 or later.
+* A TanStack Start site on Cloudflare Workers, built with Vite and Tailwind CSS 4.
+* Fumadocs: `fumadocs-core` and `fumadocs-ui` 16.15.15 or later, and `fumadocs-mdx` 15.4.5 or later.
+
+The peer dependencies are `react`, `react-dom`, `fumadocs-core`, `fumadocs-ui`,
+`fumadocs-mdx`, `@tanstack/react-router` and `lucide-react`. `posthog-js` is an
+optional peer dependency: install it only if your site reports analytics.
+
+## Install
+
+Until the package is on npm, install it from the GitHub release:
+
+```sh
+pnpm add https://github.com/withmarfa/docs-kit/releases/download/v0.0.1-alpha.0/withmarfa-docs-kit-0.0.1-alpha.0.tgz
+```
+
+If your site uses pnpm's `minimumReleaseAge`, add `@withmarfa/*` to
+`minimumReleaseAgeExclude` in `pnpm-workspace.yaml`, so a new kit release can
+install at once.
+
+Once the package is on npm, install it by name:
+
+```sh
+pnpm add @withmarfa/docs-kit
+```
+
+## Entry points
+
+| Import | What it holds |
+| --- | --- |
+| `@withmarfa/docs-kit` | The React components for pages, the header, errors and analytics, plus small helpers. |
+| `@withmarfa/docs-kit/server` | Search, `llms.txt`, Markdown copies, the sitemap, `robots.txt` and the Worker stages. No React. |
+| `@withmarfa/docs-kit/mdx` | The MDX components, the code-highlighting options and the plugins that write the Markdown copy. |
+| `@withmarfa/docs-kit/vite` | Build-time helpers for `vite.config.ts`. |
+| `@withmarfa/docs-kit/page-limits` | The page-limits check and a ready-made test suite. |
+| `@withmarfa/docs-kit/styles.css` | The design tokens and the Fumadocs overrides. |
+
+## Set up a site
+
+The steps below follow a site that has a `src/lib/shared.ts` with its name and
+address, and a `content/docs` folder of MDX pages. Each step is one file.
+
+### Add the styles
+
+Import the stylesheet first in your site's CSS, then add your own rules. The
+stylesheet imports Tailwind and the Fumadocs presets, and it tells Tailwind to
+scan the kit's components:
+
+```css
+/* src/styles/app.css */
+@import '@withmarfa/docs-kit/styles.css';
+
+/* Your own rules follow. */
+```
+
+### Configure the MDX source
+
+In `source.config.ts`, use `codeOptions` for code highlighting and
+`llmsOptions` to write the Markdown copy of each page. `llmsOptions` already
+writes the kit's own components (`Callout`, `Cards`, `Steps`, `Terminal` and the
+others); give it a rewrite for each component that your site adds:
+
+```ts
+// source.config.ts
+import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
+import { pageSchema } from 'fumadocs-core/source/schema';
+import { codeOptions, llmsOptions, rehypeTableLabels } from '@withmarfa/docs-kit/mdx';
+
+const llms = llmsOptions({
+  // Components whose children are the content: the copy keeps the children.
+  wrappers: ['ReferenceList'],
+  // Components that need their own text. Each rewrite returns Markdown.
+  rewrites: {
+    Icon: ({ attribute }) => attribute('markdown') ?? '',
+  },
+});
+
+export const docs = defineDocs({
+  dir: 'content/docs',
+  docs: {
+    schema: pageSchema,
+    postprocess: { includeProcessedMarkdown: llms },
+  },
+});
+
+export default defineConfig({
+  mdxOptions: {
+    rehypePlugins: (plugins) => [...plugins, rehypeTableLabels],
+    rehypeCodeOptions: codeOptions(),
+  },
+});
+```
+
+`codeOptions` takes the same options as Fumadocs's `rehypeCodeOptions`, such as
+`langs` for a custom grammar. `rehypeTableLabels` gives each table cell a
+`data-label` so that tables stack on a phone.
+
+### Configure Vite
+
+`buildDefines` writes the build constants that the kit's components read:
+`__BUILD_COMMIT__`, `__BUILD_TIME__` and `__POSTHOG_KEY__`. `prerenderFilter`
+keeps the routes that must stay on the Worker out of the prerendered files:
+
+```ts
+// vite.config.ts
+import { buildDefines, prerenderFilter } from '@withmarfa/docs-kit/vite';
+
+export default defineConfig({
+  define: buildDefines({ commitEnv: 'MY_BUILD_COMMIT', posthogKeyEnv: 'MY_POSTHOG_KEY' }),
+  plugins: [
+    // ...
+    tanstackStart({
+      prerender: {
+        enabled: true,
+        filter: prerenderFilter({ files: ['version.json'], trees: ['/api'], paths: ['/mcp'] }),
+      },
+    }),
+  ],
+});
+```
+
+Declare the constants for TypeScript in a `build-info.d.ts` file:
+
+```ts
+declare const __BUILD_COMMIT__: string;
+declare const __BUILD_TIME__: string;
+declare const __POSTHOG_KEY__: string;
+```
+
+The key is empty when the build has none, and then nothing loads and nothing is
+reported.
+
+### Create the source helpers
+
+`createSourceHelpers` turns your Fumadocs `source` into the functions that the
+routes below share:
+
+```ts
+// src/lib/source.ts
+import { createSourceHelpers } from '@withmarfa/docs-kit/server';
+
+export const {
+  markdownPathToSlugs,
+  findPage,
+  slugsToMarkdownPath,
+  hasMarkdown,
+  getLLMText,
+  markdownResponse,
+  pageForPath,
+  getLlmsFullText,
+} = createSourceHelpers(source);
+```
+
+The options `docsRoute` (the loader's `baseUrl`, empty by default),
+`transformText`, `preamble` and `inLlmsFull` let a site move the docs under a
+prefix, change a page's Markdown copy, add lines under its description or
+leave a page out of `llms-full.txt`.
+
+### Describe the site
+
+A site names itself once, in a `Site` value, and builds its top bar from that:
+
+```tsx
+// src/components/site.tsx
+import { createDocsHeaders, createSections, baseOptions, GitHubIcon } from '@withmarfa/docs-kit';
+
+export const SECTIONS = createSections([
+  { label: 'Home', href: '/' },
+  { label: 'Guides', href: '/guides/start', prefix: '/guides' },
+  { label: 'Reference', href: '/reference/api', prefix: '/reference' },
+]);
+
+export const { DocsHeader, DocsHomeHeader } = createDocsHeaders({
+  title: 'My Docs',
+  sections: SECTIONS,
+  links: [{ label: 'GitHub', href: 'https://github.com/example/docs', icon: <GitHubIcon /> }],
+});
+
+export const layoutOptions = () => baseOptions({ title: 'My Docs', githubUrl: 'https://github.com/example/docs' });
+```
+
+A section with no `prefix` holds every page that no other section claims.
+Call `createDocsHeaders` once, at module scope, so that each slot keeps one
+identity.
+
+### Add the root route
+
+Render `Analytics` and `PointerFocus` in the root route. `Analytics` loads
+PostHog after the page has hydrated, so the SDK is never in the entry chunk:
+
+```tsx
+// src/routes/__root.tsx
+import { Analytics, PointerFocus } from '@withmarfa/docs-kit';
+
+<body>
+  <RootProvider i18n={{ translations }}>
+    <Outlet />
+  </RootProvider>
+  <Scripts />
+  <Analytics site="docs" posthogKey={__POSTHOG_KEY__} />
+  <PointerFocus />
+</body>;
+```
+
+`translations` is the kit's set of interface strings. Spread it into your own
+set if you add strings:
+
+```ts
+import { translations as base } from '@withmarfa/docs-kit';
+
+export const translations = { ...base };
+```
+
+### Add the page route
+
+In the page route, use the kit's page components and `pageHead`, which sets the
+title, description, canonical address and share card for a page:
+
+```tsx
+// src/routes/$.tsx
+import {
+  PageActions,
+  PageFooter,
+  PageTableOfContents,
+  PageTableOfContentsPopover,
+  fullTitles,
+  pageHead,
+} from '@withmarfa/docs-kit';
+
+export const Route = createFileRoute('/$')({
+  component: Page,
+  loader,
+  head: ({ loaderData }) => pageHead({ name: 'My Docs', url: 'https://docs.example.com' }, loaderData),
+});
+```
+
+Pass `<PageActions markdownUrl={...} githubUrl={...} />` in the title row,
+`<PageTableOfContents />` and `<PageTableOfContentsPopover />` as the
+`component` of the page's table of contents, and
+`<PageFooter titles={fullTitles(source.getPages())} />` as its footer.
+
+Register the MDX components for the pages:
+
+```tsx
+// src/components/mdx.tsx
+import { getDocsKitMDXComponents } from '@withmarfa/docs-kit/mdx';
+
+export const getMDXComponents = (components?: MDXComponents) =>
+  getDocsKitMDXComponents({ ...siteComponents, ...components });
+```
+
+The components are `Callout`, `Card`, `Cards`, `CodeBlockTabs`, `InCodeTabs`,
+`Terminal`, `Step` and `Steps`, and a code block that folds when it is long. A
+component you pass wins over a kit component of the same name.
+
+### Add the Markdown route
+
+A route at `/{$}.md` serves the Markdown copy of a page. It answers a missing
+page with a plain 404, because the router's `notFound()` answers 200 from a
+server handler:
+
+```ts
+// src/routes/{$}[.]md.ts
+export const Route = createFileRoute('/{$}.md')({
+  server: {
+    handlers: {
+      GET: async ({ params }) => {
+        const page = findPage(markdownPathToSlugs(params._splat?.split('/') ?? []));
+        if (!page) {
+          return new Response('No such page.\n', {
+            status: 404,
+            headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+          });
+        }
+        return markdownResponse(page);
+      },
+    },
+  },
+});
+```
+
+### Add llms.txt and llms-full.txt
+
+`createIndexBuilders` writes `llms.txt` and a one-fetch map of every page. You
+give each a header, and it lists the pages by section and sidebar group:
+
+```ts
+// src/lib/docs-map.ts
+import { createIndexBuilders } from '@withmarfa/docs-kit/server';
+
+const index = createIndexBuilders({ source, siteUrl, slugsToMarkdownPath, hasMarkdown });
+
+export const buildLlmsTxt = () => index.llmsTxt(['# My Docs', '', '> What the docs cover.', '']);
+export const buildDocsMap = () => index.docsMap(['# My Docs map', '']);
+```
+
+```ts
+// src/routes/llms[.]txt.ts
+export const Route = createFileRoute('/llms.txt')({
+  server: {
+    handlers: {
+      GET: async () => new Response(buildLlmsTxt(), { headers: { 'content-type': 'text/plain; charset=utf-8' } }),
+    },
+  },
+});
+```
+
+```ts
+// src/routes/llms-full[.]txt.ts
+export const Route = createFileRoute('/llms-full.txt')({
+  server: {
+    handlers: { GET: async () => new Response(await getLlmsFullText()) },
+  },
+});
+```
+
+### Add the sitemap and robots.txt
+
+```ts
+// src/routes/sitemap[.]xml.ts
+import { buildSitemap } from '@withmarfa/docs-kit/server';
+
+export const Route = createFileRoute('/sitemap.xml')({
+  server: {
+    handlers: {
+      GET: async () => new Response(buildSitemap(siteUrl, source), { headers: { 'content-type': 'application/xml; charset=utf-8' } }),
+    },
+  },
+});
+```
+
+```ts
+// src/routes/robots[.]txt.ts
+import { robotsTxt } from '@withmarfa/docs-kit/server';
+
+export const Route = createFileRoute('/robots.txt')({
+  server: {
+    handlers: {
+      GET: async () => new Response(robotsTxt(siteUrl), { headers: { 'content-type': 'text/plain; charset=utf-8' } }),
+    },
+  },
+});
+```
+
+### Add search
+
+`createSearch` builds one BM25 index over your pages with a tokenizer tuned for
+documentation: flags, hyphenated names, codes and version numbers. You tell it
+how your site ranks, and every field is optional:
+
+```ts
+// src/lib/docs-tools.ts
+import { createSearch } from '@withmarfa/docs-kit/server';
+
+export const { searchServer, searchDocs } = createSearch(source, {
+  kindOf: (page) => (page.path.startsWith('guides/') ? 'guide' : 'reference'),
+  kindWeights: { guide: 5, reference: 0 },
+  isConcept: (page) => page.path.startsWith('concepts/'),
+  lastResort: { url: '/changelog', asked: (query) => /changelog|release/i.test(query) },
+});
+```
+
+```ts
+// src/routes/api/search.ts
+export const Route = createFileRoute('/api/search')({
+  server: { handlers: { GET: async ({ request }) => searchServer.GET(request) } },
+});
+```
+
+`searchDocs(query, limit?)` returns `{ hits: [{ title, url, snippets }] }`, so
+the same index can serve a tool as well as the search box.
+
+### Write the Worker entry
+
+`createWorkerHandler` composes the stages every docs Worker needs: it redirects
+a trailing slash, answers a request that prefers Markdown with a page's
+Markdown copy, and serves static files. Stages in `before` run first, so a site
+can add its own, such as a rate limit:
+
+```ts
+// src/server.ts
+import handler, { createServerEntry } from '@tanstack/react-start/server-entry';
+import { env } from 'cloudflare:workers';
+import { createWorkerHandler } from '@withmarfa/docs-kit/server';
+
+export default createServerEntry({
+  fetch(request, opts) {
+    return createWorkerHandler({
+      assets: env.ASSETS,
+      app: async (forwarded) => handler.fetch(forwarded, opts),
+      pages: { pageForPath, markdownResponse },
+      before: [],
+    })(request);
+  },
+});
+```
+
+A stage is `(request, next) => Response | Promise<Response>`. `compose` and the
+single stages `markdownNegotiation`, `staticAssets` and `trailingSlash` are
+exported too, for a site that wants a different order.
+
+### Add the page-limits test
+
+The page-limits check keeps pages to a size and shape for their kind. A site
+describes its limits in `page-limits.json` and runs the ready-made suite from
+one test file:
+
+```ts
+// src/lib/page-limits.test.ts
+import * as vitest from 'vitest';
+import path from 'node:path';
+import { definePageLimitsSuite, type Limits } from '@withmarfa/docs-kit/page-limits';
+import config from './page-limits.json';
+
+definePageLimitsSuite({
+  vitest,
+  contentDir: path.resolve('content/docs'),
+  limits: config as Limits,
+});
+```
+
+## Develop docs-kit
+
+```sh
+pnpm install
+pnpm types:check
+pnpm test
+pnpm build
+pnpm pack:check
+```
+
+`pnpm pack:check` packs the package and reads the tarball, so a file that is
+missing from the published package fails here and not in a site's build.
+
+To try a change in a site before you release it, pack the kit and add the
+tarball to the site:
+
+```sh
+pnpm build
+pnpm pack --pack-destination /tmp/docs-kit
+cd ../site && pnpm add file:/tmp/docs-kit/withmarfa-docs-kit-0.0.1-alpha.0.tgz
+```
+
+Don't commit a `file:` dependency in a site.
+
+## Release
+
+Two sites build on the kit, so a breaking change needs a version bump and both
+sites updated. Pushing a tag `v<version>` that matches `package.json` runs the release
+workflow. It builds and tests the package, creates a GitHub release with the
+tarball that sites install (a version with a hyphen is a prerelease) and
+publishes the package to npm.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).
