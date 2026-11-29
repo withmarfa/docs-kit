@@ -69,6 +69,12 @@ describe('styles.css', () => {
     expect(css).not.toMatch(/@media \(max-width: 639px\) \{\s*\.prose table/);
   });
 
+  it('keeps short inline code on one line, and long code wrapping', () => {
+    expect(rule(`.prose :where(code[data-short])${guard}`)).toContain('white-space: nowrap');
+    expect(rule(`.prose :where(code)${guard}`)).toContain('overflow-wrap: anywhere');
+    expect(css).toContain('& td code:not([data-short])');
+  });
+
   it('shows a previous or next card whole, with room under the last one', () => {
     const description = rule('.docs-kit-page-footer > a > p:last-child');
     expect(description).toContain('white-space: normal');
