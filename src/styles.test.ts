@@ -27,4 +27,13 @@ describe('styles.css', () => {
     expect(tables.length).toBeGreaterThanOrEqual(7);
     expect(tables.every((selector) => selector.includes('not-prose'))).toBe(true);
   });
+
+  it('keeps code in the first column on one line and lets later cells wrap', () => {
+    const rule = (selector: string) =>
+      css.match(new RegExp(`^${selector.replace(/[()[\]*]/g, '\\$&')}[^{]*\\{([^}]*)\\}`, 'm'))?.[1] ?? '';
+    expect(rule('.prose :is(th, td) code')).toContain('white-space: nowrap');
+    const later = rule('.prose :is(th, td):not(:first-child) code');
+    expect(later).toContain('white-space: normal');
+    expect(later).toContain('overflow-wrap: break-word');
+  });
 });

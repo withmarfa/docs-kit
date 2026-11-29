@@ -322,10 +322,14 @@ html > body[data-scroll-locked] {
    A table is open: no frame and no header fill, only hairline rules between
    rows and a small muted header, so it reads as quietly as the prose around
    it. Cells start at the top, so a row reads from its first line, and table
-   text takes a tighter line height than the body. Inline code doesn't break
-   inside its box, where a break would split a name such as
-   `trashed_by_cascade` at an underscore; a header stays on one line for the
-   same reason. A wide table scrolls sideways. A table inside a `not-prose`
+   text takes a tighter line height than the body. Inline code in the first
+   column doesn't break inside its box, where a break would split a name such
+   as `trashed_by_cascade` at an underscore; a header stays on one line for
+   the same reason. Code in the cells after it is a value, which can be long
+   (`color-mix(in srgb, CanvasText 18%, transparent)`), so it wraps at its
+   spaces and only splits inside a word when nothing else fits; `break-word`,
+   unlike `anywhere`, leaves the column's minimum width at its longest word,
+   so a short value never squeezes the column. A wide table scrolls sideways. A table inside a `not-prose`
    box, such as a live editor, is the site's own and keeps none of this. */
 .prose table:not(:where([class~='not-prose'], [class~='not-prose'] *)) {
   border: 0;
@@ -353,6 +357,10 @@ html > body[data-scroll-locked] {
 }
 .prose :is(th, td) code:not(:where([class~='not-prose'], [class~='not-prose'] *)) {
   white-space: nowrap;
+}
+.prose :is(th, td):not(:first-child) code:not(:where([class~='not-prose'], [class~='not-prose'] *)) {
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 /* The browser sizes columns by how much text each holds, so a long second
