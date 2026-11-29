@@ -7,14 +7,17 @@ type PageHeadData = { title: string; headTitle?: string; description: string; ur
  * A page's name in browser tabs, search results and link previews: its
  * `headTitle` when it has one, else its title. A page whose title another
  * page shares sets `headTitle` to tell them apart. The site name follows,
- * unless the name already starts with it, as the landing page's does.
+ * unless the name already starts with it as a whole word, as the landing
+ * page's does. A name that only begins with the same letters, such as
+ * "InkKitEditor" on a site called "InkKit", still gets the suffix.
  */
 export function headTitle(
   site: Pick<Site, 'name'>,
   data: Pick<PageHeadData, 'title' | 'headTitle'>,
 ): { title: string; ogTitle: string } {
   const ogTitle = data.headTitle ?? data.title;
-  return { ogTitle, title: ogTitle.startsWith(site.name) ? ogTitle : `${ogTitle} | ${site.name}` };
+  const leads = new RegExp(`^${site.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}_])`, 'u').test(ogTitle);
+  return { ogTitle, title: leads ? ogTitle : `${ogTitle} | ${site.name}` };
 }
 
 /**
