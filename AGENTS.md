@@ -22,10 +22,12 @@
 
 - `src/index.ts`: the client entry. React components and small helpers.
 - `src/server.ts`: the server entry. Search, Markdown copies, `llms.txt`, the sitemap and the Worker stages. It imports no React.
-- `src/mdx.ts`: the MDX components, code-highlighting options and the plugins that write the Markdown copy.
+- `src/mdx.ts`: the MDX components and the component map. It is a client entry, so it reaches no build-time code.
+- `src/config.ts`: the build-time options for `source.config.ts` (code highlighting, the Markdown copy, table labels). Only Node imports it.
 - `src/vite.ts` and `src/page-limits.ts`: build-time helpers and the page-limits check.
 - `src/components/` and `src/lib/`: the code behind the entries. A test sits beside the file it tests.
-- `styles.css`: the design tokens and Fumadocs overrides. It scans `dist/` for Tailwind classes, so build before you test a site against it.
+- A client entry (`index.ts`, `mdx.ts`) never reaches `fumadocs-core/mdx-plugins` or a `node:` import: a site's dev server loads modules one by one and the page fails to hydrate. `src/entries.test.ts` builds the entries and checks. Put build-time code in `config.ts`.
+- `styles.css`: the design tokens and Fumadocs overrides. A `.prose` rule that reaches into the body keeps the plugin's `not-prose` guard (`src/styles.test.ts` checks). It scans `dist/` for Tailwind classes, so build before you test a site against it.
 - `scripts/`: the pack check and the pull request description check.
 - `dist/`: the build, never committed.
 
