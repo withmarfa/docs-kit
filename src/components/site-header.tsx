@@ -76,7 +76,7 @@ export function HeaderBar({
   href: string;
   /** Drawn before the title, inside the same link. */
   logo?: ReactNode;
-  /** Drawn after the title, quieter and a step smaller. It hides below 640px, where the bar needs the room. */
+  /** Drawn after the title, quieter and a step smaller. It hides only below 340px, where the bar needs the room. */
   byline?: string;
   center?: ReactNode;
   actions: ReactNode;
@@ -90,7 +90,7 @@ export function HeaderBar({
         {logo}
         {logo || byline ? <span>{title}</span> : title}
         {byline ? (
-          <span className="text-[0.8125rem] font-normal tracking-normal text-fd-muted-foreground max-sm:hidden">
+          <span className="text-[0.8125rem] font-normal tracking-normal text-fd-muted-foreground max-[340px]:hidden">
             {byline}
           </span>
         ) : null}

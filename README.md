@@ -218,7 +218,7 @@ identity.
 
 `logo` and `byline` are optional. The logo draws before the title and the
 byline after it, in the muted color and a step smaller, inside the same link to
-`href`. The byline hides below 640px. Left out, the bar shows only the title.
+`href`. The byline shows on phones too and hides only below 340px. Left out, the bar shows only the title.
 
 The pills in the middle of the bar show from 1024px. Below that width the
 sections are reachable another way:
