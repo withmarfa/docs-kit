@@ -439,7 +439,9 @@ export function createSearch(source: SearchSource, ranking: SearchRanking = {}):
    */
   function createSearchServer(getPages: () => Page[] = () => source.getPages()): PageSearchServer {
     const scores = new Map<string, Map<string, number>>();
-    const server = createFromSource({ ...source, getPages } as never, {
+    // Fumadocs starts every breadcrumb with the tree's name, the site's own, which the box has no use for.
+    const getPageTree = () => ({ ...source.getPageTree(), name: '' });
+    const server = createFromSource({ ...source, getPages, getPageTree } as never, {
       search: { sortBy: compareRows as never },
       plugins: [
         {

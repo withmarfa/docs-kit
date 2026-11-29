@@ -45,7 +45,11 @@ export function SearchDialog({ links = [], api, ...props }: SearchDialogProps) {
         <SearchDialogHeader>
           <SearchDialogIcon />
           <SearchDialogInput />
-          <SearchDialogClose />
+          {/* A phone has no Escape key, so there the chip is a plain word. "Close" is part of the button's name, "Close search". */}
+          <SearchDialogClose className="max-md:border-transparent max-md:bg-transparent max-md:font-sans max-md:text-sm max-md:text-fd-foreground">
+            <span className="max-md:hidden">ESC</span>
+            <span className="md:hidden">Close</span>
+          </SearchDialogClose>
         </SearchDialogHeader>
         <SearchDialogList
           items={items}
