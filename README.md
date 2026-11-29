@@ -25,7 +25,7 @@ optional peer dependency: install it only if your site reports analytics.
 Until the package is on npm, install it from the GitHub release:
 
 ```sh
-pnpm add https://github.com/withmarfa/docs-kit/releases/download/v0.0.1-alpha.0/withmarfa-docs-kit-0.0.1-alpha.0.tgz
+pnpm add https://github.com/withmarfa/docs-kit/releases/download/v0.0.1-alpha.1/withmarfa-docs-kit-0.0.1-alpha.1.tgz
 ```
 
 If your site uses pnpm's `minimumReleaseAge`, add `@withmarfa/*` to
@@ -44,7 +44,8 @@ pnpm add @withmarfa/docs-kit
 | --- | --- |
 | `@withmarfa/docs-kit` | The React components for pages, the header, errors and analytics, plus small helpers. |
 | `@withmarfa/docs-kit/server` | Search, `llms.txt`, Markdown copies, the sitemap, `robots.txt` and the Worker stages. No React. |
-| `@withmarfa/docs-kit/mdx` | The MDX components, the code-highlighting options and the plugins that write the Markdown copy. |
+| `@withmarfa/docs-kit/mdx` | The MDX components and the component map. Safe to import in the browser. |
+| `@withmarfa/docs-kit/config` | The build-time options for `source.config.ts`: code highlighting, the Markdown copy and table labels. Node only. |
 | `@withmarfa/docs-kit/vite` | Build-time helpers for `vite.config.ts`. |
 | `@withmarfa/docs-kit/page-limits` | The page-limits check and a ready-made test suite. |
 | `@withmarfa/docs-kit/styles.css` | The design tokens and the Fumadocs overrides. |
@@ -67,9 +68,13 @@ scan the kit's components:
 /* Your own rules follow. */
 ```
 
+The kit's body, link, code and table styles skip anything inside a `not-prose`
+element, so a box that draws its own table, list or heading keeps its own
+layout.
+
 ### Configure the MDX source
 
-In `source.config.ts`, use `codeOptions` for code highlighting and
+In `source.config.ts`, import from `@withmarfa/docs-kit/config`, not from `/mdx`: the config entry reaches Fumadocs's Node-only plugins, and `/mdx` stays free of them so a page can load it in the browser. Use `codeOptions` for code highlighting and
 `llmsOptions` to write the Markdown copy of each page. `llmsOptions` already
 writes the kit's own components (`Callout`, `Cards`, `Steps`, `Terminal` and the
 others); give it a rewrite for each component that your site adds:
@@ -78,7 +83,7 @@ others); give it a rewrite for each component that your site adds:
 // source.config.ts
 import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
 import { pageSchema } from 'fumadocs-core/source/schema';
-import { codeOptions, llmsOptions, rehypeTableLabels } from '@withmarfa/docs-kit/mdx';
+import { codeOptions, llmsOptions, rehypeTableLabels } from '@withmarfa/docs-kit/config';
 
 const llms = llmsOptions({
   // Components whose children are the content: the copy keeps the children.
@@ -249,8 +254,12 @@ export const Route = createFileRoute('/$')({
 });
 ```
 
-Pass `<PageActions markdownUrl={...} githubUrl={...} />` in the title row,
-`<PageTableOfContents />` and `<PageTableOfContentsPopover />` as the
+Draw the top of the page with `<PageHeader title={...} description={...}
+markdownUrl={...} githubUrl={...} />`: the title with the Copy Markdown button
+on its row, then the description as a lead. To draw your own header, use
+`pageTitleClass` and `pageDescriptionClass` with Fumadocs's `DocsTitle` and
+`DocsDescription`, and place `<PageActions markdownUrl={...} githubUrl={...} />`
+in the title row. Pass `<PageTableOfContents />` and `<PageTableOfContentsPopover />` as the
 `component` of the page's table of contents, and
 `<PageFooter titles={fullTitles(source.getPages())} />` as its footer.
 
@@ -267,6 +276,26 @@ export const getMDXComponents = (components?: MDXComponents) =>
 The components are `Callout`, `Card`, `Cards`, `CodeBlockTabs`, `Terminal`,
 `Step` and `Steps`, and a code block that folds when it is long. A
 component you pass wins over a kit component of the same name.
+
+`Steps` numbers its steps down a rail. Write each step as a `<Step>`, or as a
+`###` heading with its text under it, directly inside `Steps`; the two look the
+same. Add `paged` to show one step at a time:
+
+```mdx
+<Steps>
+
+### Make a key
+
+Open **Settings** and make a key.
+
+### Sync
+
+Run `sync`.
+
+</Steps>
+```
+
+The Markdown copy of a page keeps each step's heading and text, and writes no number.
 
 ### Add the Markdown route
 
@@ -453,7 +482,7 @@ tarball to the site:
 ```sh
 pnpm build
 pnpm pack --pack-destination /tmp/docs-kit
-cd ../site && pnpm add file:/tmp/docs-kit/withmarfa-docs-kit-0.0.1-alpha.0.tgz
+cd ../site && pnpm add file:/tmp/docs-kit/withmarfa-docs-kit-0.0.1-alpha.1.tgz
 ```
 
 Don't commit a `file:` dependency in a site.

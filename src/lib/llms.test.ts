@@ -25,6 +25,11 @@ describe('the components the kit knows', () => {
     expect(await copy('<Steps>\n<Step>\nDo one thing.\n</Step>\n<Step>\nDo the next.\n</Step>\n</Steps>')).toBe('Do one thing.\n\nDo the next.');
   });
 
+  it('keeps the headings of steps written in Markdown, each with its text', async () => {
+    const text = await copy('<Steps>\n\n### Make a key\n\nOpen settings.\n\n### Sync\n\nRun `sync`.\n\n</Steps>');
+    expect(text).toBe('### Make a key\n\nOpen settings.\n\n### Sync\n\nRun `sync`.');
+  });
+
   it('writes a tab under its label', async () => {
     const text = await copy('<Tabs items={["a"]}>\n<Tab value="npm">\nUse npm.\n</Tab>\n</Tabs>');
     expect(text).toBe('**npm**\n\nUse npm.');

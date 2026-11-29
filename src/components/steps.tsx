@@ -1,4 +1,5 @@
 import { Step as BaseStep, Steps as BaseSteps } from 'fumadocs-ui/components/steps';
+import defaultMdxComponents from 'fumadocs-ui/mdx';
 import {
   Children,
   isValidElement,
@@ -16,7 +17,9 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 export const Step = BaseStep;
 
 /**
- * Fumadocs' Steps, or with `paged` one step at a time in a card: a step
+ * Fumadocs' Steps, numbering a `<Step>` or a `###` heading written straight
+ * inside it (the styles number each such heading, and the content up to the
+ * next one belongs to it). With `paged`, one step at a time in a card: a step
  * indicator and Previous and Next buttons in a row that stays put, the step,
  * and a button to the next one. Every step stays in the page, hidden with
  * `hidden="until-found"`, so the browser's find and a link to a heading inside
@@ -30,22 +33,54 @@ export function Steps({ paged, children }: { paged?: boolean; children: ReactNod
 
 type WithChildren = { children?: ReactNode };
 
-/** The text of the first heading in a step, which names it. */
-function titleOf(step: ReactNode): string {
-  const text = (node: ReactNode): string => {
-    if (typeof node === 'string' || typeof node === 'number') return String(node);
-    if (Array.isArray(node)) return node.map(text).join('');
-    if (isValidElement<WithChildren>(node)) return text(node.props.children);
-    return '';
-  };
-  if (!isValidElement<WithChildren>(step)) return '';
-  // A step opens with its heading, as STYLE.md asks.
-  return text(Children.toArray(step.props.children).find(isValidElement)).trim();
+/** One page of a paged `Steps`: the step's name and what it shows. */
+type PagedStep = { title: string; content: ReactNode };
+
+/** The text of a node. */
+function textOf(node: ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join('');
+  if (isValidElement<WithChildren>(node)) return textOf(node.props.children);
+  return '';
+}
+
+/** A `###` heading written in Markdown: the plain element, or the one Fumadocs maps it to. */
+const isStepHeading = (node: ReactNode) =>
+  isValidElement(node) && (node.type === 'h3' || node.type === defaultMdxComponents.h3);
+
+/**
+ * The steps of a paged `Steps`. A `<Step>` is one step, named by its first
+ * element, which is its heading. Without any `<Step>`, each `###` heading
+ * starts a step that runs to the next one, and what comes before the first
+ * heading goes with the first step.
+ */
+function pagedSteps(children: ReactNode): PagedStep[] {
+  const nodes = Children.toArray(children);
+  const elements = nodes.filter(isValidElement) as ReactElement<WithChildren>[];
+  if (elements.some((element) => element.type === Step) || !elements.some(isStepHeading)) {
+    return elements.map((step) => ({
+      title: textOf(Children.toArray(step.props.children).find(isValidElement)).trim(),
+      content: step.props.children,
+    }));
+  }
+  const groups: { title: string; nodes: ReactNode[] }[] = [];
+  let lead: ReactNode[] = [];
+  for (const node of nodes) {
+    if (isStepHeading(node)) {
+      groups.push({ title: textOf(node).trim(), nodes: [...lead, node] });
+      lead = [];
+    } else if (groups.length > 0) {
+      groups[groups.length - 1].nodes.push(node);
+    } else {
+      lead.push(node);
+    }
+  }
+  return groups.map(({ title, nodes }) => ({ title, content: nodes }));
 }
 
 function PagedSteps({ children }: { children: ReactNode }) {
-  const steps = Children.toArray(children).filter(isValidElement) as ReactElement<WithChildren>[];
-  const titles = steps.map(titleOf);
+  const steps = pagedSteps(children);
+  const titles = steps.map((step) => step.title);
   const [current, setCurrent] = useState(0);
   // Set when a link or a find opens a step, so the target can scroll into view once the step shows.
   const [reveal, setReveal] = useState<{ target: HTMLElement } | null>(null);
@@ -175,7 +210,7 @@ function PagedSteps({ children }: { children: ReactNode }) {
             aria-label={titles[index] || undefined}
             tabIndex={-1}
           >
-            {step.props.children}
+            {step.content}
           </div>
         ))}
         {current < last ? (

@@ -7,6 +7,8 @@ export { NotFound } from './components/not-found';
 export type { ErrorLayout } from './components/not-found';
 export { PageActions } from './components/page-actions';
 export { PageFooter } from './components/page-footer';
+export { PageHeader, pageDescriptionClass, pageTitleClass } from './components/page-header';
+export type { PageHeaderProps } from './components/page-header';
 export { PageTableOfContents, PageTableOfContentsPopover } from './components/page-table-of-contents';
 export { PointerFocus } from './components/pointer-focus';
 export { SectionNav, createSections, sectionFor } from './components/section-nav';

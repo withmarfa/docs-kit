@@ -1,6 +1,6 @@
 import { useNotebookLayout } from 'fumadocs-ui/layouts/notebook';
 import { Menu, X } from 'lucide-react';
-import type { ComponentProps, ReactNode } from 'react';
+import { useEffect, useRef, type ComponentProps, type ReactNode, type RefObject } from 'react';
 import { cn } from '../lib/cn';
 import { SectionNav, type Section } from './section-nav';
 import { HeaderBar, IconLink, SearchButton, iconButton } from './site-header';
@@ -34,6 +34,8 @@ export function DocsHeader({ site, ...props }: ComponentProps<'header'> & { site
   const { slots } = useNotebookLayout();
   const sidebar = slots.sidebar;
   const open = sidebar?.useSidebar?.().open ?? false;
+  const toggle = useRef<HTMLButtonElement>(null);
+  useDrawerFocus(open, toggle);
 
   return (
     <header
@@ -51,7 +53,9 @@ export function DocsHeader({ site, ...props }: ComponentProps<'header'> & { site
         actions={
           <DocsActions site={site}>
             {sidebar ? (
-              <sidebar.trigger className={cn(iconButton, 'md:hidden')}>
+              // The open drawer covers this button and has a close button of its own, which is the one control to
+              // announce, so `inert` takes this one out of the accessibility tree and the tab order.
+              <sidebar.trigger ref={toggle} inert={open} className={cn(iconButton, 'md:hidden')}>
                 {open ? <X strokeWidth={1.75} /> : <Menu strokeWidth={1.75} />}
               </sidebar.trigger>
             ) : null}
@@ -60,6 +64,28 @@ export function DocsHeader({ site, ...props }: ComponentProps<'header'> & { site
       />
     </header>
   );
+}
+
+const DRAWER_CLOSE = '#nd-sidebar-mobile [aria-controls="nd-sidebar-mobile"]';
+
+// Focus follows the drawer: into it when it opens, which `inert` would
+// otherwise drop to the page's start, and back to the menu button when it
+// closes with focus still inside it or lost. The drawer mounts a frame after
+// `open` changes, so the close button is looked up then.
+function useDrawerFocus(open: boolean, toggle: RefObject<HTMLButtonElement | null>) {
+  const opened = useRef(false);
+  useEffect(() => {
+    if (open) {
+      opened.current = true;
+      const frame = requestAnimationFrame(() => document.querySelector<HTMLElement>(DRAWER_CLOSE)?.focus());
+      return () => cancelAnimationFrame(frame);
+    }
+    if (opened.current) {
+      opened.current = false;
+      const active = document.activeElement;
+      if (!active || active === document.body || active.closest('#nd-sidebar-mobile')) toggle.current?.focus();
+    }
+  }, [open, toggle]);
 }
 
 // The docs bar's icon row, shared with the 404 page, which has no sidebar and

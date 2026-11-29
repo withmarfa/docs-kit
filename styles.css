@@ -317,32 +317,33 @@ html > body[data-scroll-locked] {
    text takes a tighter line height than the body. Inline code doesn't break
    inside its box, where a break would split a name such as
    `trashed_by_cascade` at an underscore; a header stays on one line for the
-   same reason. A wide table scrolls sideways. */
-.prose table {
+   same reason. A wide table scrolls sideways. A table inside a `not-prose`
+   box, such as a live editor, is the site's own and keeps none of this. */
+.prose table:not(:where([class~='not-prose'], [class~='not-prose'] *)) {
   border: 0;
   border-radius: 0;
   background: none;
   line-height: 1.5;
 }
-.prose :is(th, td) {
+.prose :is(th, td):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
   padding: 0.625rem 1rem 0.625rem 0;
   vertical-align: top;
   border-inline-start-width: 0;
 }
-.prose :is(th, td):last-child {
+.prose :is(th, td):not(:where([class~='not-prose'], [class~='not-prose'] *)):last-child {
   padding-inline-end: 0;
 }
-.prose thead th {
+.prose thead th:not(:where([class~='not-prose'], [class~='not-prose'] *)) {
   background: none;
   color: var(--color-fd-muted-foreground);
   font-size: 0.75rem;
   font-weight: 500;
   white-space: nowrap;
 }
-.prose tbody tr:last-child td {
+.prose tbody tr:last-child td:not(:where([class~='not-prose'], [class~='not-prose'] *)) {
   border-bottom-width: 0;
 }
-.prose :is(th, td) code {
+.prose :is(th, td) code:not(:where([class~='not-prose'], [class~='not-prose'] *)) {
   white-space: nowrap;
 }
 
@@ -352,7 +353,7 @@ html > body[data-scroll-locked] {
    of names in code is already one line and sizes itself, so it is left alone.
    The header cell is left out so a column of short values, such as exit
    codes, isn't widened by its heading. */
-.prose td:first-child:not(:has(> code:only-child)) {
+.prose td:first-child:not(:has(> code:only-child)):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
   min-width: 9rem;
 }
 
@@ -367,7 +368,7 @@ html > body[data-scroll-locked] {
    stays in the accessibility tree, and the written label has empty
    alternative text, so a header is heard once, from the table. */
 @media (max-width: 639px) {
-  .prose table {
+  .prose table:not(:where([class~='not-prose'], [class~='not-prose'] *)) {
     display: block;
 
     & :is(thead, tbody, tr, td) {
@@ -419,8 +420,14 @@ html > body[data-scroll-locked] {
 
 /* ── Steps ────────────────────────────────────────────────────────────────
    The step number as a small outlined counter on the rail, rather than a
-   filled disc a size larger than the text beside it. */
-.fd-step::before {
+   filled disc a size larger than the text beside it. A `###` heading written
+   straight inside Steps starts a step as a `<Step>` does, so it takes the same
+   counter. */
+.fd-steps > h3 {
+  @apply fd-step;
+}
+.fd-step::before,
+.fd-steps > h3::before {
   width: 1.5rem;
   height: 1.5rem;
   inset-inline-start: -0.75rem;
