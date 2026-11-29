@@ -44,11 +44,19 @@ describe('page limits: how a page is measured', () => {
     expect(wordsOf('[one](a) [two](b) [three](c)')).toBe(3);
   });
 
+  it('treats a run of backticks as a span only where a run of the same length closes it', () => {
+    expect(includesOf('``<include>a.md</include>`` <include>b.md</include>')).toEqual([{ file: 'b.md', cwd: false }]);
+    expect(includesOf('`<include>a.md</include>` and ``x`` then `<include>c.md</include>')).toEqual([{ file: 'c.md', cwd: false }]);
+    expect(body('Keep `<Tag a="x y">` here <Card title="Shown words" />').words).toBe(7);
+  });
+
   it('reads long runs of openers with no closer in one pass', () => {
     expect(wordsOf('![a]('.repeat(60_000))).toBe(1);
     expect(wordsOf('['.repeat(60_000))).toBe(0);
     expect(includesOf('{/*'.repeat(60_000))).toEqual([]);
     expect(includesOf('<!--'.repeat(60_000))).toEqual([]);
+    expect(includesOf('`'.repeat(60_000))).toEqual([]);
+    expect(includesOf('`a``b'.repeat(30_000))).toEqual([]);
     expect(body(`${'{/* '.repeat(30_000)}${'<!-- '.repeat(30_000)}\n\nKept words.`).words).toBe(2);
   });
 
