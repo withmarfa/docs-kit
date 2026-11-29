@@ -305,6 +305,11 @@ html > body[data-scroll-locked] {
     display: none;
   }
 }
+/* A section row's label starts where a page link's does, 8px in, so the
+   sections and the pages below them share one left edge. */
+.docs-kit-sections > a {
+  padding-inline: 0.5rem;
+}
 /* Narrower than Fumadocs' 268px, which leaves the page more room. */
 @media (min-width: 768px) {
   #nd-notebook-layout:has(#nd-sidebar) {
@@ -571,6 +576,17 @@ figure.shiki:not(:has(figcaption)) > div.absolute::before {
   background: linear-gradient(to right, transparent, var(--docs-kit-code-bg));
   pointer-events: none;
 }
+/* The strip between the button and the block's edge, so a line that scrolls
+   under the button does not show again past it. */
+figure.shiki:not(:has(figcaption)) > div.absolute::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 100%;
+  width: 0.5rem;
+  background-color: var(--docs-kit-code-bg);
+  pointer-events: none;
+}
 
 /* The header row of a block on its own. */
 figure.shiki > div:has(> figcaption) {
@@ -698,7 +714,8 @@ figure.shiki button[aria-live][data-checked] {
   background: none;
   backdrop-filter: none;
 }
-:is(div[data-orientation='horizontal'].bg-fd-card, div[data-orientation='horizontal'].bg-fd-secondary:has(> [role='tabpanel'] > figure.shiki:only-child)) > [role='tabpanel'] figure.shiki > div.absolute::before {
+:is(div[data-orientation='horizontal'].bg-fd-card, div[data-orientation='horizontal'].bg-fd-secondary:has(> [role='tabpanel'] > figure.shiki:only-child)) > [role='tabpanel'] figure.shiki > div.absolute::before,
+:is(div[data-orientation='horizontal'].bg-fd-card, div[data-orientation='horizontal'].bg-fd-secondary:has(> [role='tabpanel'] > figure.shiki:only-child)) > [role='tabpanel'] figure.shiki > div.absolute::after {
   display: none;
 }
 
@@ -845,18 +862,19 @@ figure.shiki .line.highlighted::after {
    takes 268px, which leaves a page under 500px of text: a long line there
    would be cut off at the edge with nothing to say it scrolls. The indent is
    added to the block's own padding, so a first line does not touch the border.
-   Copy still takes each line as written. */
+   The doubled class out-ranks Fumadocs's own padding on a line, which sets it
+   under a longer selector. Copy still takes each line as written. */
 @media (max-width: 63.9375rem) {
   figure.shiki pre {
     width: auto;
   }
-  figure.shiki pre .line {
+  figure.shiki.shiki pre .line {
     padding-inline-start: calc(var(--padding-left) + 2ch);
     text-indent: -2ch;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
-  figure.shiki[data-line-numbers] pre .line {
+  figure.shiki.shiki[data-line-numbers] pre .line {
     padding-inline-start: calc(var(--padding-left) + 7 * var(--spacing) + 2ch);
   }
 }
