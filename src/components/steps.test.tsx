@@ -24,6 +24,88 @@ function guide(count: number) {
   );
 }
 
+// What an MDX page compiles to for `###` headings written inside <Steps>: the
+// heading, then the blocks under it, as direct children.
+function written(titles: string[], lead?: string) {
+  return (
+    <Steps paged>
+      {lead ? <p>{lead}</p> : null}
+      {titles.map((title) => [<h3 key={title}>{title}</h3>, <p key={`${title}-body`}>Body of {title}</p>])}
+    </Steps>
+  );
+}
+
+describe('steps written as headings', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn();
+    Element.prototype.getAnimations = () => [];
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  it('leaves the headings and blocks as direct children of the numbered rail', () => {
+    act(() =>
+      root.render(
+        <Steps>
+          <h3>First</h3>
+          <p>One.</p>
+          <h3>Second</h3>
+          <p>Two.</p>
+        </Steps>,
+      ),
+    );
+    const rail = container.firstElementChild!;
+    expect(rail.classList.contains('fd-steps')).toBe(true);
+    expect([...rail.children].map((child) => child.tagName)).toEqual(['H3', 'P', 'H3', 'P']);
+  });
+
+  it('pages them by heading, each step running to the next heading', () => {
+    act(() => root.render(written(['Make a key', 'Create the project', 'Sync'])));
+    const panels = [...container.querySelectorAll('.docs-kit-paged-step')];
+    expect(panels.map((panel) => panel.getAttribute('aria-label'))).toEqual(['Make a key', 'Create the project', 'Sync']);
+    expect(panels.map((panel) => panel.textContent)).toEqual([
+      'Make a keyBody of Make a key',
+      'Create the projectBody of Create the project',
+      'SyncBody of Sync',
+    ]);
+    expect(container.querySelector('.docs-kit-paged-indicator')!.textContent).toBe('1 of 3');
+    expect(container.querySelector('[aria-live]')!.textContent).toBe('Step 1 of 3: Make a key');
+  });
+
+  it('keeps what comes before the first heading with the first step', () => {
+    act(() => root.render(written(['One', 'Two'], 'Before you begin.')));
+    const panels = [...container.querySelectorAll('.docs-kit-paged-step')];
+    expect(panels).toHaveLength(2);
+    expect(panels[0].textContent).toBe('Before you begin.OneBody of One');
+  });
+
+  it('still takes <Step> elements as the steps, whatever headings they hold', () => {
+    act(() =>
+      root.render(
+        <Steps paged>
+          <Step>
+            <h3>One</h3>
+            <h3>Also one</h3>
+          </Step>
+          <Step>
+            <h3>Two</h3>
+          </Step>
+        </Steps>,
+      ),
+    );
+    expect(container.querySelectorAll('.docs-kit-paged-step')).toHaveLength(2);
+  });
+});
+
 describe('paged steps', () => {
   let container: HTMLDivElement;
   let root: Root;

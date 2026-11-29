@@ -419,8 +419,14 @@ html > body[data-scroll-locked] {
 
 /* ── Steps ────────────────────────────────────────────────────────────────
    The step number as a small outlined counter on the rail, rather than a
-   filled disc a size larger than the text beside it. */
-.fd-step::before {
+   filled disc a size larger than the text beside it. A `###` heading written
+   straight inside Steps starts a step as a `<Step>` does, so it takes the same
+   counter. */
+.fd-steps > h3 {
+  @apply fd-step;
+}
+.fd-step::before,
+.fd-steps > h3::before {
   width: 1.5rem;
   height: 1.5rem;
   inset-inline-start: -0.75rem;
