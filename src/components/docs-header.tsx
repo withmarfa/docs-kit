@@ -1,0 +1,110 @@
+import { useNotebookLayout } from 'fumadocs-ui/layouts/notebook';
+import { Menu, X } from 'lucide-react';
+import type { ComponentProps, ReactNode } from 'react';
+import { cn } from '../lib/cn';
+import { SectionNav, type Section } from './section-nav';
+import { HeaderBar, IconLink, SearchButton, iconButton } from './site-header';
+import { ThemeSwitch } from './theme-switch';
+
+/** An icon button in the top bar that links out of the site. */
+export type HeaderLink = { label: string; href: string; icon: ReactNode };
+
+/** What a site puts in its top bar. */
+export type DocsHeaderSite = {
+  /** The site's name, on the left. It links to `href`. */
+  title: string;
+  /** Where the name links to. Defaults to the root. */
+  href?: string;
+  /** The pills in the middle. Left out, the bar has none. */
+  sections?: Section[];
+  /** The icon links, in order. They drop out below 1024px. */
+  links?: HeaderLink[];
+  /** Controls of the site's own, ahead of the links. A control hides itself where it must. */
+  extra?: ReactNode;
+};
+
+// The docs top bar, given to the notebook layout as its `header` slot. Owning
+// it fixes the order and size of every control in one place, where the stock
+// header placed the search box, the tab row and the theme switch itself and
+// left them to be moved and hidden from CSS.
+//
+// The icon row drops what the screen can't hold: the links below 1024px, the
+// appearance control below 768px, where the phone menu carries both.
+export function DocsHeader({ site, ...props }: ComponentProps<'header'> & { site: DocsHeaderSite }) {
+  const { slots } = useNotebookLayout();
+  const sidebar = slots.sidebar;
+  const open = sidebar?.useSidebar?.().open ?? false;
+
+  return (
+    <header
+      id="nd-subnav"
+      {...props}
+      className={cn(
+        'sticky top-(--fd-docs-row-1) z-10 bg-fd-background/80 backdrop-blur-sm [grid-area:header] layout:[--fd-header-height:--spacing(14)]',
+        props.className,
+      )}
+    >
+      <HeaderBar
+        title={site.title}
+        href={site.href ?? '/'}
+        center={site.sections ? <SectionNav sections={site.sections} /> : undefined}
+        actions={
+          <DocsActions site={site}>
+            {sidebar ? (
+              <sidebar.trigger className={cn(iconButton, 'md:hidden')}>
+                {open ? <X strokeWidth={1.75} /> : <Menu strokeWidth={1.75} />}
+              </sidebar.trigger>
+            ) : null}
+          </DocsActions>
+        }
+      />
+    </header>
+  );
+}
+
+// The docs bar's icon row, shared with the 404 page, which has no sidebar and
+// so no menu button. `children` comes last in the row.
+export function DocsActions({ site, children }: { site: DocsHeaderSite; children?: ReactNode }) {
+  return (
+    <>
+      {site.extra}
+      {site.links?.map((link) => (
+        <IconLink key={link.label} label={link.label} href={link.href} className="max-lg:hidden">
+          {link.icon}
+        </IconLink>
+      ))}
+      <ThemeSwitch className={children ? 'max-md:hidden' : undefined} />
+      <SearchButton />
+      {children}
+    </>
+  );
+}
+
+// The same bar for a page outside the notebook layout, such as the 404.
+export function DocsHomeHeader({ site, ...props }: ComponentProps<'header'> & { site: DocsHeaderSite }) {
+  return (
+    <header
+      {...props}
+      className={cn('sticky top-0 z-40 bg-fd-background/80 backdrop-blur-sm', props.className)}
+    >
+      <HeaderBar
+        title={site.title}
+        href={site.href ?? '/'}
+        center={site.sections ? <SectionNav sections={site.sections} /> : undefined}
+        actions={<DocsActions site={site} />}
+      />
+    </header>
+  );
+}
+
+/**
+ * The two header slots for one site, so a layout can take them as they are:
+ * `slots={{ header: headers.DocsHeader }}`. Call it once, at module scope, so
+ * each slot keeps one identity.
+ */
+export function createDocsHeaders(site: DocsHeaderSite) {
+  return {
+    DocsHeader: (props: ComponentProps<'header'>) => <DocsHeader site={site} {...props} />,
+    DocsHomeHeader: (props: ComponentProps<'header'>) => <DocsHomeHeader site={site} {...props} />,
+  };
+}
