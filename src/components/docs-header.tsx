@@ -50,6 +50,9 @@ export function DocsHeader({ site, ...props }: ComponentProps<'header'> & { site
       {...props}
       className={cn(
         'sticky top-(--fd-docs-row-1) z-10 bg-fd-background/80 backdrop-blur-sm [grid-area:header] layout:[--fd-header-height:--spacing(14)]',
+        // The open drawer starts under the bar and the bar stays, as on a landing page, so it rises above the drawer
+        // and its overlay (z-40) but stays under the search dialog (z-50), which opens from the bar's own button.
+        open && 'max-md:z-[45]',
         props.className,
       )}
     >
@@ -62,9 +65,9 @@ export function DocsHeader({ site, ...props }: ComponentProps<'header'> & { site
         actions={
           <DocsActions site={site}>
             {sidebar ? (
-              // The open drawer covers this button and has a close button of its own, which is the one control to
-              // announce, so `inert` takes this one out of the accessibility tree and the tab order.
-              <sidebar.trigger ref={toggle} inert={open} className={cn(iconButton, 'md:hidden')}>
+              // The drawer opens under the bar, so this button stays where it is and closes it. The drawer's own
+              // close button is hidden by `styles.css`, which leaves one control to announce.
+              <sidebar.trigger ref={toggle} className={cn(iconButton, 'md:hidden')}>
                 {open ? <X strokeWidth={1.75} /> : <Menu strokeWidth={1.75} />}
               </sidebar.trigger>
             ) : null}
@@ -75,12 +78,12 @@ export function DocsHeader({ site, ...props }: ComponentProps<'header'> & { site
   );
 }
 
-const DRAWER_CLOSE = '#nd-sidebar-mobile [aria-controls="nd-sidebar-mobile"]';
+const DRAWER = '#nd-sidebar-mobile';
 
-// Focus follows the drawer: into it when it opens, which `inert` would
-// otherwise drop to the page's start, and back to the menu button when it
-// closes with focus still inside it or lost. The drawer mounts a frame after
-// `open` changes, so the close button is looked up then. Escape closes it:
+// Focus follows the drawer, as it does in the landing menu: into it when it
+// opens, to the current page or else the first link, and back to the menu
+// button when it closes with focus still inside it or lost. The drawer mounts a
+// frame after `open` changes, so the link is looked up then. Escape closes it:
 // Fumadocs 16.15 has no handler, and a later one that also closes it is harmless.
 function useDrawerFocus(open: boolean, toggle: RefObject<HTMLButtonElement | null>, close: () => void) {
   const opened = useRef(false);
@@ -89,7 +92,12 @@ function useDrawerFocus(open: boolean, toggle: RefObject<HTMLButtonElement | nul
   useEffect(() => {
     if (open) {
       opened.current = true;
-      const frame = requestAnimationFrame(() => document.querySelector<HTMLElement>(DRAWER_CLOSE)?.focus());
+      const frame = requestAnimationFrame(() =>
+        (
+          document.querySelector<HTMLElement>(`${DRAWER} a[aria-current], ${DRAWER} a[data-active="true"]`) ??
+          document.querySelector<HTMLElement>(`${DRAWER} a`)
+        )?.focus(),
+      );
       const onKey = (event: KeyboardEvent) => {
         if (event.key === 'Escape' && !event.defaultPrevented) closeRef.current();
       };
@@ -102,7 +110,7 @@ function useDrawerFocus(open: boolean, toggle: RefObject<HTMLButtonElement | nul
     if (opened.current) {
       opened.current = false;
       const active = document.activeElement;
-      if (!active || active === document.body || active.closest('#nd-sidebar-mobile')) toggle.current?.focus();
+      if (!active || active === document.body || active.closest(DRAWER)) toggle.current?.focus();
     }
   }, [open, toggle]);
 }

@@ -9,8 +9,9 @@ import { ThemeSwitch } from './theme-switch';
 
 // The menu for a page outside the notebook layout, which has no sidebar to
 // hold the sections. One button opens a panel under the bar: the sections as
-// large rows, then the icon links and the appearance control, which the bar
-// drops below 1024px and 768px.
+// large rows, and the icon links and the appearance control, which the bar
+// drops below 1024px and 768px, pinned to the bottom. The docs drawer is the
+// same panel, so a phone shows one menu whichever page it is on.
 //
 // A site with neither sections nor links has only the appearance control to
 // put away, and only below 768px, so its menu goes no wider than that.
@@ -68,21 +69,21 @@ export function HomeMenu({ site }: { site: DocsHeaderSite }) {
           id={panelId}
           ref={panel}
           className={cn(
-            'absolute inset-x-0 top-[calc(100%+1px)] z-10 h-[calc(100dvh-3.5rem-1px)] overflow-y-auto bg-fd-background px-4 pt-4 pb-10',
+            'absolute inset-x-0 top-[calc(100%+1px)] z-10 flex h-[calc(100dvh-3.5rem-1px)] flex-col overflow-y-auto bg-fd-background',
             hideAt,
           )}
           onClick={(event) => {
             if ((event.target as Element).closest('a')) setOpen(false);
           }}
         >
-          {site.sections?.length ? <SectionList sections={site.sections} /> : null}
-          <div className={cn('flex items-center gap-1', site.sections?.length && 'mt-6 border-t pt-4')}>
+          {site.sections?.length ? <SectionList sections={site.sections} className="p-4 pb-2" /> : null}
+          <div className="mt-auto flex items-center gap-1 border-t p-4 pt-2">
             {site.links?.map((link) => (
               <IconLink key={link.label} label={link.label} href={link.href}>
                 {link.icon}
               </IconLink>
             ))}
-            <ThemeSwitch className="md:hidden" />
+            <ThemeSwitch className="ms-auto md:hidden" />
           </div>
         </div>
       ) : null}
