@@ -42,12 +42,13 @@ describe('the name in the top bar', () => {
     expect(container.querySelectorAll('a')).toHaveLength(1);
   });
 
-  it('mutes the byline, sets it a step smaller and hides it below 640px', () => {
+  it('mutes the byline, sets it a step smaller and hides it only on the narrowest phones', () => {
     render(<HeaderBar title="Example" href="/" byline="by Acme" actions={null} />);
     const byline = [...home().children].find((child) => child.textContent === 'by Acme')!;
     expect(byline.className).toContain('text-fd-muted-foreground');
     expect(byline.className).toContain('text-[0.8125rem]');
-    expect(byline.className).toContain('max-sm:hidden');
+    expect(byline.className).toContain('max-[340px]:hidden');
+    expect(byline.className).not.toContain('max-sm:hidden');
   });
 
   it('takes a logo without a byline', () => {
