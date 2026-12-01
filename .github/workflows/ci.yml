@@ -6,9 +6,8 @@
 # `Full CI` is the one required check, a roll-up of the jobs below.
 #
 # A run that Dependabot starts is held: every job a pull request can start is
-# skipped, so it uses no runner, and the roll-up is named `Held CI`, so the
-# required `Full CI` stays expected and blocks a merge. To opt a pull request
-# in, start a run yourself with `gh pr ready --undo <n> && gh pr ready <n>`, or
+# skipped, so it uses no runner, and no `Full CI` is reported, so the required
+# check stays expected and blocks a merge. To opt a pull request in, start a run yourself with `gh pr ready --undo <n> && gh pr ready <n>`, or
 # push to its branch. Rerunning a held run keeps Dependabot as the actor.
 name: CI
 
