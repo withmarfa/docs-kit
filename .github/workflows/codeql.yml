@@ -46,8 +46,9 @@ permissions:
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
-    # Public repositories can scan without a paid Code Security license.
-    if: ${{ github.event.repository.private == false && !github.event.pull_request.draft }}
+    # Public repositories can scan without a paid Code Security license. A run
+    # that Dependabot starts on a pull request is held, as `ci.yml` says.
+    if: ${{ !(github.event_name == 'pull_request' && github.actor == 'dependabot[bot]') && github.event.repository.private == false && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

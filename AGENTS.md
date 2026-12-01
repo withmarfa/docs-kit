@@ -14,6 +14,7 @@
 - Conventional Commits with a scope, such as `feat(search):` or `fix(styles):`. Work reaches `main` only through a pull request, one logical change each.
 - Make worktrees in `.claude/worktrees/` (`git worktree add .claude/worktrees/<name> -b <branch> origin/main`). Remove the worktree and its branch once the work is merged.
 - This repository is public. Commit no internal hostname, private IP address, personal path, key or token.
+- CI holds a run that Dependabot starts on a pull request: its jobs are skipped, so no `Full CI` is reported and the required check blocks the merge. To run it, use `gh pr ready --undo <n> && gh pr ready <n>`, or push to the branch. A new job that a pull request can start needs the same condition.
 - A comment says only what the code cannot: the reason, the constraint or the trade-off.
 - The kit sends nothing about itself. `Analytics` loads PostHog only when a site passes it a key, and the SDK stays in its own chunk, never in a site's entry chunk.
 - Classes and custom properties are prefixed `docs-kit-` and `--docs-kit-`, so they never meet a site's own.

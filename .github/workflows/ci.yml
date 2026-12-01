@@ -4,6 +4,11 @@
 # here and not in a consumer's build.
 #
 # `Full CI` is the one required check, a roll-up of the jobs below.
+#
+# A run that Dependabot starts is held: every job a pull request can start is
+# skipped, so it uses no runner, and no `Full CI` is reported, so the required
+# check stays expected and blocks a merge. To opt a pull request in, start a run yourself with `gh pr ready --undo <n> && gh pr ready <n>`, or
+# push to its branch. Rerunning a held run keeps Dependabot as the actor.
 name: CI
 
 on:
@@ -31,6 +36,7 @@ permissions:
 jobs:
   build:
     name: Build and test
+    if: ${{ !(github.event_name == 'pull_request' && github.actor == 'dependabot[bot]') }}
     timeout-minutes: 8
     runs-on: ubuntu-latest
     steps:
@@ -59,9 +65,9 @@ jobs:
   # runs after a failed job and fails then; a cancelled run skips it, and a
   # skipped job never reports as `Full CI`, so a cancel cannot leave it green.
   gate:
-    name: ${{ github.event.pull_request.draft && 'Draft CI' || 'Full CI' }}
+    name: ${{ github.event_name == 'pull_request' && github.actor == 'dependabot[bot]' && 'Held CI' || (github.event.pull_request.draft && 'Draft CI' || 'Full CI') }}
     needs: [build]
-    if: ${{ !cancelled() }}
+    if: ${{ !(github.event_name == 'pull_request' && github.actor == 'dependabot[bot]') && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
