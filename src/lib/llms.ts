@@ -94,7 +94,9 @@ const REWRITES: Record<string, Rewrite> = {
     return `- [${attribute('title') ?? ''}](${attribute('href') ?? ''})${text ? `: ${text}` : ''}`;
   },
   Callout: ({ attribute, inner }) => {
-    const body = `**${attribute('title') ?? ''}.** ${inner()}`;
+    const text = inner();
+    // A fence must open its own line, or the copy loses the code block.
+    const body = `**${attribute('title') ?? ''}.**${/^(```|~~~)/.test(text) ? '\n\n' : ' '}${text}`;
     return body
       .split('\n')
       .map((line) => (line ? `> ${line}` : '>'))

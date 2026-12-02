@@ -83,8 +83,8 @@ const DRAWER = '#nd-sidebar-mobile';
 // Focus follows the drawer, as it does in the landing menu: into it when it
 // opens, to the current page or else the first link, and back to the menu
 // button when it closes with focus still inside it or lost. The drawer mounts a
-// frame after `open` changes, so the link is looked up then. Escape closes it:
-// Fumadocs 16.15 has no handler, and a later one that also closes it is harmless.
+// frame after `open` changes, so the link is looked up then. Escape closes it
+// from anywhere on the page; Fumadocs' own handler also closing it is harmless.
 function useDrawerFocus(open: boolean, toggle: RefObject<HTMLButtonElement | null>, close: () => void) {
   const opened = useRef(false);
   const closeRef = useRef(close);

@@ -42,6 +42,7 @@ describe('the components the kit knows', () => {
     expect(await copy('<Cards>\n<Card title="Start" href="/start">\nBegin here.\n</Card>\n</Cards>')).toBe('- [Start](/start): Begin here.');
     expect(await copy('<Accordion title="Why">\nBecause.\n</Accordion>')).toBe('**Why**\n\nBecause.');
     expect(await copy('<Callout title="Note">\nBe careful.\n</Callout>')).toBe('> **Note.** Be careful.');
+    expect(await copy('<Callout title="Note">\n```sh\nexample run\n```\n</Callout>')).toBe('> **Note.**\n>\n> ```sh\n> example run\n> ```');
   });
 
   it('writes a terminal as its command, then its output under a label', async () => {
