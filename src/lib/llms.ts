@@ -150,18 +150,22 @@ function fence(lang: string | null | undefined, meta: string, value: string): st
 }
 
 /** The Markdown a fenced block is copied as, or `undefined` when its source already is that. */
-function codeCopy(node: Tree & { lang?: string | null; meta?: string | null; value: string }): string | undefined {
+function codeCopy(node: Tree & { lang?: string | null; meta?: string | null; value: string; data?: { tab?: unknown } }): string | undefined {
   const clean = stripNotation(node.value);
+  // `remarkCodeTab` reads `tab=` and `tab-group=` off the block into a tab around
+  // it, which the copy writes as a label; the page's source still holds them.
+  const tabbed = typeof node.data?.tab === 'string';
+  const meta = parseCodeBlockAttributes(node.meta ?? '', ['tab', 'tab-group']).rest.trim();
   // A note or a status chip in the header: its words come first, so an agent
   // loses nothing the page shows.
-  const { rest, attributes } = parseCodeBlockAttributes(node.meta ?? '', ['title', 'note', 'status']);
+  const { rest, attributes } = parseCodeBlockAttributes(meta, ['title', 'note', 'status']);
   const extra =
     typeof attributes.note === 'string'
       ? attributes.note
       : attributes.status != null
         ? statusLabel(String(attributes.status))
         : undefined;
-  if (extra === undefined) return clean === node.value ? undefined : fence(node.lang, node.meta ?? '', clean);
+  if (extra === undefined) return clean === node.value && !tabbed ? undefined : fence(node.lang, meta, clean);
   const label = typeof attributes.title === 'string' ? `${attributes.title} (${extra})` : extra;
   return `${label}:\n\n${fence(node.lang, rest.trim(), clean)}`;
 }
@@ -171,39 +175,31 @@ function delimiter(align: string | null | undefined): string {
   return align === 'center' ? ':-:' : align === 'left' ? ':-' : align === 'right' ? '-:' : '-';
 }
 
+/** Whether a node has a place in the page's source, which a node a plugin adds lacks. */
+function placed(node: Tree): boolean {
+  const { position } = node as { position?: { start: { offset?: number }; end: { offset?: number } } };
+  return position?.start.offset !== undefined && position.end.offset !== undefined;
+}
+
+/** The first and last nodes under a node that have a place in the source, looking through the nodes that have none. */
+function ends(node: Tree): [Tree, Tree] | undefined {
+  const spans = (node.children ?? []).flatMap((child) => (placed(child) ? [[child, child] as [Tree, Tree]] : (ends(child) ?? [])));
+  return spans.length ? [spans[0][0], spans[spans.length - 1][1]] : undefined;
+}
+
+/** Stands for an element's content in the text its rewrite makes, to tell that text from the content. */
+const CONTENT = '\0';
+
 /**
  * A table with each cell as it is written, in the form the Markdown copy uses:
  * padding every cell to its column's width would make the copies, and so
  * llms-full.txt, about a fifth spaces and dashes.
  */
-function tableCopy(node: Tree & { align?: (string | null)[] }, s: Stringifier): string {
-  const rows = (node.children ?? []).map((row) =>
-    (row.children ?? []).map((cell) => s.inner(cell as Node).replace(/\s*\n\s*/g, ' ').trim()),
-  );
+function tableCopy(node: Tree & { align?: (string | null)[] }, cell: (cell: Tree) => string): string {
+  const rows = (node.children ?? []).map((row) => (row.children ?? []).map((item) => cell(item).replace(/\s*\n\s*/g, ' ').trim()));
   const line = (cells: string[]) => `| ${cells.join(' | ')} |`;
   const [header = [], ...body] = rows;
   return [line(header), line(header.map((_, i) => delimiter(node.align?.[i]))), ...body.map(line)].join('\n');
-}
-
-/** The element's children as Markdown blocks. */
-function flow(children: { type: string }[], s: Stringifier): string {
-  return children
-    .map((child) => s.stringify(child as Node))
-    .filter(Boolean)
-    .join('\n\n')
-    .trim();
-}
-
-/** What a component's rewrite is given, over the source the copy is written from. */
-function contextOf(node: JsxElement, s: Stringifier): RewriteContext {
-  return {
-    node,
-    attribute: (name) => attributeOf(node, name),
-    // A component written on one line holds phrasing, not paragraphs, and
-    // writing that as blocks would break the text at each inline element.
-    inner: () => (node.children.some((child) => FLOW.has(child.type)) ? flow(node.children, s) : s.inner(node as Node).trim()),
-    flow: (children) => flow(children, s),
-  };
 }
 
 /** The two parts of a site's Markdown copy, which are used together. */
@@ -230,32 +226,108 @@ export interface LlmsCopy {
  * the visuals are left out: a page's prose carries every fact a visual shows. A
  * component the copy does not know, given a `label`, is written as that label
  * on a "Figure:" line.
+ *
+ * A node another plugin adds, such as the tab Fumadocs makes around a block
+ * with `tab=`, has no place in the source and so cannot be edited. The copy
+ * writes what its rewrite puts around its content as an edit to the first and
+ * last nodes inside it that do.
  */
 export function llmsCopy(config: LlmsConfig = {}): LlmsCopy {
   const wrappers = new Set([...WRAPPERS, ...(config.wrappers ?? [])]);
   const rewrites = { ...REWRITES, ...config.rewrites };
+  const rewriteOf = (name: string) => (Object.hasOwn(rewrites, name) ? rewrites[name] : undefined);
+  const known = (name: string) => rewriteOf(name) !== undefined || wrappers.has(name);
+
+  /** The Markdown of a node: its source, or for a node another plugin added, what it is written as. */
+  const copyOf = (node: Tree, s: Stringifier): string => {
+    if (placed(node)) return s.stringify(node as Node);
+    if (isJsx(node)) return render(contextOf(node, s));
+    const { value } = node as { value?: unknown };
+    if (typeof value === 'string') return node.type === 'inlineCode' ? `\`${value}\`` : value;
+    return (node.children ?? []).map((child) => copyOf(child, s)).join('');
+  };
+
+  /** The nodes as Markdown blocks. */
+  const flow = (children: Tree[], s: Stringifier): string =>
+    children
+      .map((child) => copyOf(child, s))
+      .filter(Boolean)
+      .join('\n\n')
+      .trim();
+
+  /** What a component's rewrite is given, over the source the copy is written from. */
+  const contextOf = (node: JsxElement, s: Stringifier): RewriteContext => ({
+    node,
+    attribute: (name) => attributeOf(node, name),
+    // A component written on one line holds phrasing, not paragraphs, and
+    // writing that as blocks would break the text at each inline element.
+    inner: () =>
+      node.children.some((child) => FLOW.has(child.type))
+        ? flow(node.children as Tree[], s)
+        : placed(node)
+          ? s.inner(node as Node).trim()
+          : (node.children as Tree[]).map((child) => copyOf(child, s)).join('').trim(),
+    flow: (children) => flow(children as Tree[], s),
+  });
+
+  /** The Markdown a component is copied as. */
+  const render = (context: RewriteContext): string => {
+    const name = context.node.name ?? '';
+    const rewrite = rewriteOf(name);
+    if (rewrite) return rewrite(context);
+    if (wrappers.has(name)) return context.inner();
+    const label = context.attribute('label');
+    return label === undefined ? '' : `Figure: ${label}`;
+  };
+
+  /** The text an element's rewrite writes before and after its content, when it writes the content once. */
+  const framing = (node: JsxElement): [string, string] | undefined => {
+    const parts = render({ node, attribute: (name) => attributeOf(node, name), inner: () => CONTENT, flow: () => CONTENT }).split(CONTENT);
+    return parts.length === 2 && (parts[0] || parts[1]) ? [parts[0], parts[1]] : undefined;
+  };
 
   const plugin = () => (tree: Tree, file: Source) => {
-    const edit = (node: Tree, text: Parameters<typeof replaceSource>[2]) => replaceSource(file, node as Node, text, 'markdown');
+    /** The text to write around the copy of a node, for the elements another plugin put around it. */
+    const around = new Map<Tree, { before: string; after: string }>();
+    const edit = (node: Tree, text: string | ((s: Stringifier) => string)) => {
+      const frame = around.get(node);
+      around.delete(node);
+      const write = (s: Stringifier) => (typeof text === 'string' ? text : text(s));
+      replaceSource(file, node as Node, frame ? (s) => frame.before + write(s) + frame.after : text, 'markdown');
+    };
+
     const visit = (node: Tree) => {
-      if (node.type === 'code') {
+      const element = isJsx(node) && node.name && !KEPT.includes(node.name) ? node : undefined;
+      if (element && placed(node)) {
+        edit(node, (s) => render(contextOf(element, s)));
+      } else if (element) {
+        // Another plugin added this element, so it has no place in the source to edit:
+        // the text its rewrite puts around the content goes around the nodes inside that do.
+        const span = known(element.name!) ? ends(node) : undefined;
+        const text = span && framing(element);
+        if (span && text) {
+          const [first, last] = span;
+          const start = around.get(first) ?? { before: '', after: '' };
+          around.set(first, { before: start.before + text[0], after: start.after });
+          const end = around.get(last) ?? { before: '', after: '' };
+          around.set(last, { before: end.before, after: text[1] + end.after });
+        }
+      } else if (node.type === 'code' && placed(node)) {
         const text = codeCopy(node as Parameters<typeof codeCopy>[0]);
         if (text !== undefined) edit(node, text);
-      } else if (node.type === 'table') {
-        edit(node, (s) => tableCopy(node, s));
-      } else if (isJsx(node) && node.name && !KEPT.includes(node.name)) {
-        const name = node.name;
-        const rewrite = Object.hasOwn(rewrites, name) ? rewrites[name] : undefined;
-        if (rewrite) {
-          edit(node, (s) => rewrite(contextOf(node, s)));
-        } else if (wrappers.has(name)) {
-          edit(node, (s) => contextOf(node, s).inner());
-        } else {
-          const label = attributeOf(node, 'label');
-          edit(node, label === undefined ? '' : `Figure: ${label}`);
-        }
+      } else if (node.type === 'table' && placed(node)) {
+        edit(node, (s) =>
+          tableCopy(node, (cell) =>
+            // A cell holding a node another plugin added is written from its children, as its source lacks them.
+            (cell.children ?? []).some((child) => !placed(child))
+              ? (cell.children ?? []).map((child) => copyOf(child, s)).join('')
+              : s.inner(cell as Node),
+          ),
+        );
       }
       for (const child of node.children ?? []) visit(child);
+      // A node that starts or ends such an element and was not edited above still takes the text around it.
+      if (around.has(node) && placed(node)) edit(node, (s) => s.stringify(node as Node));
     };
     visit(tree);
   };

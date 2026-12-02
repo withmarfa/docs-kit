@@ -14,7 +14,7 @@ docs-kit builds on a stack that your site already uses:
 
 * Node 22 or later.
 * A TanStack Start site on Cloudflare Workers, built with Vite and Tailwind CSS 4.
-* Fumadocs: `fumadocs-core` and `fumadocs-ui` 16.19.7 or later in version 16, and `fumadocs-mdx` 15.4.5 or later in version 15.
+* Fumadocs: `fumadocs-core` and `fumadocs-ui` 16.19.7 or later in version 16, and `fumadocs-mdx` 15.4.7 or later in version 15. Earlier `fumadocs-mdx` releases include a file without recording where its text came from, so the Markdown copy of a page with `<include>` is garbled.
 
 The peer dependencies are `react`, `react-dom`, `fumadocs-core`, `fumadocs-ui`,
 `fumadocs-mdx`, `@tanstack/react-router` and `lucide-react`. `posthog-js` is an
@@ -124,6 +124,11 @@ A rewrite is given the element's `attribute(name)`, its content as Markdown with
 `inner()`, and `flow(children)` for nodes you pick from `node.children`. Without
 `llms.plugin` in `remarkPlugins`, the copy still builds but keeps every
 component as written, so a page's Markdown holds JSX.
+
+The copy writes a fenced block with `tab="..."` as the tab's label in bold, then
+the block without its `tab` and `tab-group` attributes. An `npm` or
+`package-install` block keeps the fence as written: Fumadocs's own `remarkNpm`
+pins the authored block as the page's source, and the copy follows it.
 
 `codeOptions` takes the same options as Fumadocs's `rehypeCodeOptions`, such as
 `langs` for a custom grammar. It keeps Fumadocs's notation comments, which

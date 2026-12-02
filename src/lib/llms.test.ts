@@ -1,19 +1,21 @@
 import { remarkLLMs } from 'fumadocs-core/mdx-plugins/remark-llms';
-import { applyMdxPreset } from 'fumadocs-mdx/config';
+import { applyMdxPreset, remarkInclude } from 'fumadocs-mdx/config';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import remarkGfm from 'remark-gfm';
 import remarkMdx from 'remark-mdx';
 import remarkParse from 'remark-parse';
-import { unified } from 'unified';
-import { describe, expect, it } from 'vitest';
+import { unified, type Plugin } from 'unified';
+import { afterAll, describe, expect, it } from 'vitest';
 import { llmsCopy, type LlmsConfig } from './llms';
 
 /** The Markdown copy of an MDX page, as the build writes it. */
-async function copy(mdx: string, config?: LlmsConfig): Promise<string> {
+async function copy(mdx: string, config?: LlmsConfig, before: Plugin[] = []): Promise<string> {
   const llms = llmsCopy(config);
-  const processor = unified()
-    .use(remarkParse)
-    .use(remarkMdx)
-    .use(remarkGfm)
+  const processor = unified().use(remarkParse).use(remarkMdx).use(remarkGfm);
+  for (const plugin of before) processor.use(plugin as never);
+  processor
     .use(llms.plugin)
     .use(remarkLLMs, { ...llms.options, _data: true, headingIds: false })
     .use(function () {
@@ -172,11 +174,27 @@ describe('a page written the way the copy reads it', () => {
   });
 });
 
-/** The copy as the site's build makes it: the Fumadocs preset's plugins, then the kit's, then the copy. */
-async function built(mdx: string, config?: LlmsConfig): Promise<string> {
+const folders: string[] = [];
+
+afterAll(async () => {
+  await Promise.all(folders.map((folder) => rm(folder, { recursive: true, force: true })));
+});
+
+/**
+ * The copy as the site's build makes it, in the order of Fumadocs's own loader:
+ * the includes, the preset's plugins, the kit's, then the copy. `files` are
+ * written next to the page, which is at `content/page.mdx` under the site's folder.
+ */
+async function built(mdx: string, config?: LlmsConfig, files: Record<string, string> = {}): Promise<string> {
+  const site = await mkdtemp(path.join(tmpdir(), 'docs-kit-llms-'));
+  folders.push(site);
+  for (const [name, content] of Object.entries(files)) {
+    await mkdir(path.dirname(path.join(site, name)), { recursive: true });
+    await writeFile(path.join(site, name), content);
+  }
   const llms = llmsCopy(config);
   const options = await applyMdxPreset({ remarkPlugins: (plugins) => [...plugins, llms.plugin] })('bundler');
-  const processor = unified().use(remarkParse).use(remarkMdx);
+  const processor = unified().use(remarkParse).use(remarkMdx).use(remarkInclude);
   for (const plugin of options.remarkPlugins ?? []) {
     if (Array.isArray(plugin)) processor.use(plugin[0] as never, plugin[1] as never);
     else processor.use(plugin as never);
@@ -186,7 +204,7 @@ async function built(mdx: string, config?: LlmsConfig): Promise<string> {
     .use(function () {
       this.compiler = () => '';
     });
-  const file = await processor.process(mdx);
+  const file = await processor.process({ value: mdx, path: path.join(site, 'content/page.mdx'), cwd: site });
   return String(file.data.markdown).trim();
 }
 
@@ -321,5 +339,148 @@ describe('through the Fumadocs preset', () => {
     expect(await built('Use <Icon name="gear" /> to open it.', { rewrites: { Icon: ({ attribute }) => `the ${attribute('name')} icon` } })).toBe(
       'Use the gear icon to open it.',
     );
+  });
+});
+
+describe('a page that includes another file', () => {
+  // The way the docs site includes generated files: a table, a heading and a
+  // fenced block, in a file the page names.
+  const files = {
+    'content/shared/fields.md': [
+      '## Fields',
+      '',
+      '| Field   | Meaning       |',
+      '| ------- | ------------- |',
+      '| `name`  | What it is.   |',
+      '',
+      '```sh title="Run" status="200"',
+      'example run # [!code highlight]',
+      '```',
+      '',
+    ].join('\n'),
+    'src/generated/jobs.md': ['| Job | Runs |', '| --- | --- |', '| `sweep` | Daily. |', ''].join('\n'),
+    'content/shared/snippet.ts': 'export const a = 1;\n',
+  };
+
+  it('writes the included content in place of the tag, with every rewrite applied', async () => {
+    const page = [
+      '# Page',
+      '',
+      'Some text before the include, long enough to push the include well past the start of the file.',
+      '',
+      '<include>./shared/fields.md</include>',
+      '',
+      'After the include.',
+    ].join('\n');
+    expect(await built(page, undefined, files)).toBe(
+      [
+        '# Page [#page]',
+        '',
+        'Some text before the include, long enough to push the include well past the start of the file.',
+        '',
+        '## Fields [#fields]',
+        '',
+        '| Field | Meaning |',
+        '| - | - |',
+        '| `name` | What it is. |',
+        '',
+        'Run (200 OK):',
+        '',
+        '```sh',
+        'example run',
+        '```',
+        '',
+        'After the include.',
+      ].join('\n'),
+    );
+  });
+
+  it('resolves an include from the site folder with `cwd`, and keeps the text around it intact', async () => {
+    const page = ['# Page', '', 'Jobs:', '', '<include cwd>src/generated/jobs.md</include>', '', 'Then more text, which must not be cut or moved.'].join('\n');
+    expect(await built(page, undefined, files)).toBe(
+      ['# Page [#page]', '', 'Jobs:', '', '| Job | Runs |', '| - | - |', '| `sweep` | Daily. |', '', 'Then more text, which must not be cut or moved.'].join('\n'),
+    );
+  });
+
+  it('writes an include inside a component, and a file that is not Markdown as a fenced block', async () => {
+    const page = ['<Callout title="Note">', '<include>./shared/snippet.ts</include>', '</Callout>', '', '<Steps>', '', '<include cwd>src/generated/jobs.md</include>', '', '</Steps>'].join('\n');
+    expect(await built(page, undefined, files)).toBe(
+      ['> **Note.**', '>', '> ```ts', '> export const a = 1;', '> ```', '', '| Job | Runs |', '| - | - |', '| `sweep` | Daily. |'].join('\n'),
+    );
+  });
+
+  it('writes components of an included file, and two includes of one file', async () => {
+    const withTabs = {
+      'content/shared/tabs.mdx': '<Tabs items={["a"]}>\n<Tab value="a">\nIn the include.\n</Tab>\n</Tabs>\n',
+    };
+    const page = ['<include>./shared/tabs.mdx</include>', '', 'Between.', '', '<include>./shared/tabs.mdx</include>'].join('\n');
+    expect(await built(page, undefined, withTabs)).toBe(['**a**', '', 'In the include.', '', 'Between.', '', '**a**', '', 'In the include.'].join('\n'));
+  });
+});
+
+describe('a node another plugin adds', () => {
+  // A site plugin that puts an icon, which has no place in the source, in a table cell.
+  type Cell = { type: string; children: { type: string; value?: string }[] };
+  const icons = () => (tree: { children: { type: string; children?: { children?: Cell[] }[] }[] }): void => {
+    for (const table of tree.children.filter((node) => node.type === 'table')) {
+      for (const row of table.children ?? []) {
+        for (const cell of row.children ?? []) {
+          const [first] = cell.children;
+          if (first?.type === 'inlineCode') {
+            cell.children = [
+              { type: 'mdxJsxTextElement', name: 'Icon', attributes: [{ type: 'mdxJsxAttribute', name: 'markdown', value: first.value }], children: [] } as never,
+            ];
+          }
+        }
+      }
+    }
+  };
+  const config: LlmsConfig = { rewrites: { Icon: ({ attribute }) => attribute('markdown') ?? '' } };
+
+  it('writes a table cell from what its children are written as', async () => {
+    const text = await copy('| Mark | Name |\n| - | - |\n| `lucide:ticket` | Tickets |', config, [icons as unknown as Plugin]);
+    expect(text).toBe('| Mark | Name |\n| - | - |\n| lucide:ticket | Tickets |');
+  });
+});
+
+describe('a code block that is a tab', () => {
+  it('writes the tab as a label, then the fence without its tab attributes', async () => {
+    const page = ['```http tab="Code flow"', 'POST /oauth/register', '```', '', '```http tab="Device flow"', 'POST /oauth/device', '```'].join('\n');
+    expect(await built(page)).toBe(
+      ['**Code flow**', '', '```http', 'POST /oauth/register', '```', '', '**Device flow**', '', '```http', 'POST /oauth/device', '```'].join('\n'),
+    );
+  });
+
+  it('drops tab-group too, and keeps a title, a note and the notation rewrites', async () => {
+    const page = [
+      '```bash tab="CLI" tab-group="client" title="Run" note="Needs a key"',
+      'marfa items list # [!code highlight]',
+      '```',
+      '',
+      '```ts tab="TypeScript" tab-group="client"',
+      'await items.list();',
+      '```',
+    ].join('\n');
+    expect(await built(page)).toBe(
+      ['**CLI**', '', 'Run (Needs a key):', '', '```bash', 'marfa items list', '```', '', '**TypeScript**', '', '```ts', 'await items.list();', '```'].join('\n'),
+    );
+  });
+
+  it('writes the label once for a tab of several blocks, and writes a tab in a list item', async () => {
+    const page = ['```sh tab="One"', 'a', '```', '', '```sh tab="One"', 'b', '```', '', '- item', '', '  ```sh tab="In list"', '  c', '  ```'].join('\n');
+    expect(await built(page)).toBe(
+      ['**One**', '', '```sh', 'a', '```', '', '```sh', 'b', '```', '', '- item', '', '  **In list**', '', '  ```sh', '  c', '  ```'].join('\n'),
+    );
+  });
+
+  it('writes a tab in an included file', async () => {
+    const files = { 'content/shared/tabs.md': '```sh tab="Included"\nrun\n```\n' };
+    expect(await built('Before.\n\n<include>./shared/tabs.md</include>', undefined, files)).toBe('Before.\n\n**Included**\n\n```sh\nrun\n```');
+  });
+
+  it('keeps the fence as authored where Fumadocs writes the install tabs itself', async () => {
+    // remarkNpm replaces the block with one tab per package manager and pins the
+    // authored block as the page's source; the copy keeps that block.
+    expect(await built('```npm\nnpm install example\n```')).toBe('```npm\nnpm install example\n```');
   });
 });
