@@ -29,7 +29,7 @@ afterEach(() => {
 
 describe('the Copy Markdown button', () => {
   it('is named Copy Markdown, and says Copied Markdown in a polite live region once it has copied, at every width', async () => {
-    vi.stubGlobal('fetch', async () => ({ text: async () => '# A page' }));
+    vi.stubGlobal('fetch', async () => ({ ok: true, text: async () => '# A page' }));
     vi.stubGlobal('ClipboardItem', class { constructor(readonly items: unknown) {} });
     const write = vi.fn(async () => {});
     Object.defineProperty(navigator, 'clipboard', { value: { write, writeText: write }, configurable: true });

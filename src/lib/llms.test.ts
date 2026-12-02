@@ -1,18 +1,21 @@
 import { remarkLLMs } from 'fumadocs-core/mdx-plugins/remark-llms';
+import { applyMdxPreset } from 'fumadocs-mdx/config';
 import remarkGfm from 'remark-gfm';
 import remarkMdx from 'remark-mdx';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 import { describe, expect, it } from 'vitest';
-import { llmsOptions, type LlmsConfig } from './llms';
+import { llmsCopy, type LlmsConfig } from './llms';
 
 /** The Markdown copy of an MDX page, as the build writes it. */
 async function copy(mdx: string, config?: LlmsConfig): Promise<string> {
+  const llms = llmsCopy(config);
   const processor = unified()
     .use(remarkParse)
     .use(remarkMdx)
     .use(remarkGfm)
-    .use(remarkLLMs, { ...llmsOptions(config), _data: true, headingIds: false })
+    .use(llms.plugin)
+    .use(remarkLLMs, { ...llms.options, _data: true, headingIds: false })
     .use(function () {
       this.compiler = () => '';
     });
@@ -60,7 +63,7 @@ describe('a component the kit does not know', () => {
   it('leaves it out when it has no label', async () => {
     const text = await copy('Before.\n\n<Diagram />\n\nAfter.');
     expect(text).not.toContain('Diagram');
-    expect(text.replace(/\s+/g, ' ')).toBe('Before. After.');
+    expect(text).toBe('Before.\n\nAfter.');
   });
 });
 
@@ -130,5 +133,192 @@ describe('a fenced block with notation comments', () => {
     expect(await copy('```json title="Response" status="200"\n{} // [!code ++]\n```')).toBe('Response (200 OK):\n\n```json\n{}\n```');
     const text = await copy('<Terminal>\n```sh\nexample run # [!code highlight]\n```\n\n```text\ndone\n```\n</Terminal>');
     expect(text).toBe('```sh\nexample run\n```\n\nOutput:\n\n```text\ndone\n```');
+  });
+});
+
+describe('a page written the way the copy reads it', () => {
+  it('keeps a rewrite inside a list item and a quote under their markers', async () => {
+    expect(await copy('- item\n\n  <Callout title="Note">\n  Be careful.\n\n  Second.\n  </Callout>\n')).toBe('- item\n\n  > **Note.** Be careful.\n  >\n  > Second.');
+    expect(await copy('> <Callout title="Note">\n> Quote.\n> </Callout>')).toBe('> > **Note.** Quote.');
+  });
+
+  it('writes a fenced block in a list item under the list', async () => {
+    expect(await copy('- list\n\n  ```ts\n  a // [!code ++]\n  ```')).toBe('- list\n\n  ```ts\n  a\n  ```');
+  });
+
+  it('writes a fence that holds a fence with a longer one', async () => {
+    expect(await copy('````md title="Page" note="Shown"\n```ts\ninner\n```\n````')).toBe('Page (Shown):\n\n````md\n```ts\ninner\n```\n````');
+  });
+
+  it('writes components nested in each other, and one written on a line of text', async () => {
+    const text = await copy('<Steps>\n\n### One\n\n<Tabs items={["a"]}>\n<Tab value="a">\nA text\n</Tab>\n</Tabs>\n\n</Steps>');
+    expect(text).toBe('### One\n\n**a**\n\nA text');
+    expect(await copy('See <Card title="c" href="/h">the *body*</Card> now.')).toBe('See - [c](/h): the *body* now.');
+  });
+
+  it('writes a padded table without padding, and keeps the alignment of its columns', async () => {
+    expect(await copy('| A | B |\n| ---- | ---- |\n| padded      | x  |')).toBe('| A | B |\n| - | - |\n| padded | x |');
+    expect(await copy('| A | B | C |\n| :-- | :-: | --: |\n| 1 | 2 | 3 |')).toBe('| A | B | C |\n| :- | :-: | -: |\n| 1 | 2 | 3 |');
+  });
+
+  it('writes a component in a table cell as the cell\'s text', async () => {
+    const text = await copy('| A | B |\n| - | - |\n| <Badge /> x | <Note label="Shown." /> |');
+    expect(text).toBe('| A | B |\n| - | - |\n| x | Figure: Shown. |');
+  });
+
+  it('leaves out the imports of a page and keeps its other text', async () => {
+    expect(await copy('import X from "./x"\n\nBefore.')).toBe('Before.');
+  });
+});
+
+/** The copy as the site's build makes it: the Fumadocs preset's plugins, then the kit's, then the copy. */
+async function built(mdx: string, config?: LlmsConfig): Promise<string> {
+  const llms = llmsCopy(config);
+  const options = await applyMdxPreset({ remarkPlugins: (plugins) => [...plugins, llms.plugin] })('bundler');
+  const processor = unified().use(remarkParse).use(remarkMdx);
+  for (const plugin of options.remarkPlugins ?? []) {
+    if (Array.isArray(plugin)) processor.use(plugin[0] as never, plugin[1] as never);
+    else processor.use(plugin as never);
+  }
+  processor
+    .use(remarkLLMs, { ...llms.options, _data: true })
+    .use(function () {
+      this.compiler = () => '';
+    });
+  const file = await processor.process(mdx);
+  return String(file.data.markdown).trim();
+}
+
+describe('through the Fumadocs preset', () => {
+  // A page that holds every rewrite the kit makes, a fenced block with a header,
+  // notation and a table. An update to fumadocs-core that drops one makes this fail.
+  const page = [
+    '# Setup',
+    '',
+    '<Callout title="Note">',
+    'Back up first.',
+    '</Callout>',
+    '',
+    '<Steps>',
+    '',
+    '### Install',
+    '',
+    '<Tabs items={["npm", "pnpm"]}>',
+    '<Tab value="npm">',
+    '```sh',
+    'npm install example # [!code highlight]',
+    '```',
+    '</Tab>',
+    '<Tab value="pnpm">',
+    '```sh',
+    'pnpm add example',
+    '```',
+    '</Tab>',
+    '</Tabs>',
+    '',
+    '</Steps>',
+    '',
+    '<Cards>',
+    '<Card title="Start" href="/start">',
+    'Begin here.',
+    '</Card>',
+    '</Cards>',
+    '',
+    '<Accordions>',
+    '<Accordion title="Why">',
+    'Because.',
+    '</Accordion>',
+    '</Accordions>',
+    '',
+    '<Terminal>',
+    '```sh',
+    'example run',
+    '```',
+    '',
+    '```text',
+    'done',
+    '```',
+    '</Terminal>',
+    '',
+    '<Files>',
+    '<Folder name="src">',
+    '<File name="a.ts" />',
+    '</Folder>',
+    '</Files>',
+    '',
+    '<Diagram label="Two servers share one library." />',
+    '',
+    '<Diagram />',
+    '',
+    '```json title="Response" status="200"',
+    '{} // [!code ++]',
+    '```',
+    '',
+    '| Name | Meaning |',
+    '| ---------- | ------------- |',
+    '| `a` | The first setting. |',
+  ].join('\n');
+
+  it('writes every rewrite and header of the kit, and an unpadded table', async () => {
+    expect(await built(page)).toBe(
+      [
+        '# Setup [#setup]',
+        '',
+        '> **Note.** Back up first.',
+        '',
+        '### Install [#install]',
+        '',
+        '**npm**',
+        '',
+        '```sh',
+        'npm install example',
+        '```',
+        '',
+        '**pnpm**',
+        '',
+        '```sh',
+        'pnpm add example',
+        '```',
+        '',
+        '- [Start](/start): Begin here.',
+        '',
+        '**Why**',
+        '',
+        'Because.',
+        '',
+        '```sh',
+        'example run',
+        '```',
+        '',
+        'Output:',
+        '',
+        '```text',
+        'done',
+        '```',
+        '',
+        '```text',
+        'src/',
+        '  a.ts',
+        '```',
+        '',
+        'Figure: Two servers share one library.',
+        '',
+        'Response (200 OK):',
+        '',
+        '```json',
+        '{}',
+        '```',
+        '',
+        '| Name | Meaning |',
+        '| - | - |',
+        '| `a` | The first setting. |',
+      ].join('\n'),
+    );
+  });
+
+  it('writes a site\'s own rewrite', async () => {
+    expect(await built('Use <Icon name="gear" /> to open it.', { rewrites: { Icon: ({ attribute }) => `the ${attribute('name')} icon` } })).toBe(
+      'Use the gear icon to open it.',
+    );
   });
 });

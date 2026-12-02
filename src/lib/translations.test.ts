@@ -10,7 +10,7 @@ async function packageKeys(): Promise<string[]> {
         (
           await import(
             /* @vite-ignore */ new URL(
-              `../../node_modules/${name}/.translations/keys.js`,
+              `../../node_modules/${name}/.translations/keys.json.js`,
               import.meta.url,
             ).href
           )

@@ -1,6 +1,6 @@
 import { parseCodeBlockAttributes } from 'fumadocs-core/mdx-plugins';
 import type { LLMsOptions } from 'fumadocs-core/mdx-plugins/remark-llms';
-import { gfmTableToMarkdown } from 'mdast-util-gfm-table';
+import { replaceSource, type Stringifier } from 'fumadocs-core/mdx-plugins/stringifier';
 import { statusLabel } from './http-status';
 
 /** The part of an MDX JSX node the Markdown copy reads (mdast-util-mdx's shape). */
@@ -130,70 +130,136 @@ export function stripNotation(code: string): string {
 /** Elements the copy keeps in the tree although it never writes them itself: `Files` reads them. */
 const KEPT = ['Folder', 'File'];
 
+/** A node of the tree the plugin walks. */
+type Tree = { type: string; children?: Tree[] };
+type Source = Parameters<typeof replaceSource>[0];
+type Node = Parameters<typeof replaceSource>[1];
+
 /**
- * The options of the Markdown copy of each page, which agents read at
- * `<page>.md`, through a docs MCP server and in `llms-full.txt`. Give them to
- * `defineDocs({ docs: { postprocess: { includeProcessedMarkdown: llmsOptions() } } })`.
+ * A fenced block as Markdown: the fence is longer than any run of its own
+ * character in the code, and uses tildes when the info string holds a backtick.
+ */
+function fence(lang: string | null | undefined, meta: string, value: string): string {
+  const info = [lang, meta].filter(Boolean).join(' ');
+  const marker = info.includes('`') ? '~' : '`';
+  const longest = Math.max(0, ...[...value.matchAll(new RegExp(`${marker}+`, 'g'))].map((run) => run[0].length));
+  const bar = marker.repeat(Math.max(3, longest + 1));
+  return `${bar}${info}\n${value}\n${bar}`;
+}
+
+/** The Markdown a fenced block is copied as, or `undefined` when its source already is that. */
+function codeCopy(node: Tree & { lang?: string | null; meta?: string | null; value: string }): string | undefined {
+  const clean = stripNotation(node.value);
+  // A note or a status chip in the header: its words come first, so an agent
+  // loses nothing the page shows.
+  const { rest, attributes } = parseCodeBlockAttributes(node.meta ?? '', ['title', 'note', 'status']);
+  const extra =
+    typeof attributes.note === 'string'
+      ? attributes.note
+      : attributes.status != null
+        ? statusLabel(String(attributes.status))
+        : undefined;
+  if (extra === undefined) return clean === node.value ? undefined : fence(node.lang, node.meta ?? '', clean);
+  const label = typeof attributes.title === 'string' ? `${attributes.title} (${extra})` : extra;
+  return `${label}:\n\n${fence(node.lang, rest.trim(), clean)}`;
+}
+
+/** The delimiter row cell of a column: as short as it can be, keeping its alignment. */
+function delimiter(align: string | null | undefined): string {
+  return align === 'center' ? ':-:' : align === 'left' ? ':-' : align === 'right' ? '-:' : '-';
+}
+
+/**
+ * A table with each cell as it is written, in the form the Markdown copy uses:
+ * padding every cell to its column's width would make the copies, and so
+ * llms-full.txt, about a fifth spaces and dashes.
+ */
+function tableCopy(node: Tree & { align?: (string | null)[] }, s: Stringifier): string {
+  const rows = (node.children ?? []).map((row) =>
+    (row.children ?? []).map((cell) => s.inner(cell as Node).replace(/\s*\n\s*/g, ' ').trim()),
+  );
+  const line = (cells: string[]) => `| ${cells.join(' | ')} |`;
+  const [header = [], ...body] = rows;
+  return [line(header), line(header.map((_, i) => delimiter(node.align?.[i]))), ...body.map(line)].join('\n');
+}
+
+/** The element's children as Markdown blocks. */
+function flow(children: { type: string }[], s: Stringifier): string {
+  return children
+    .map((child) => s.stringify(child as Node))
+    .filter(Boolean)
+    .join('\n\n')
+    .trim();
+}
+
+/** What a component's rewrite is given, over the source the copy is written from. */
+function contextOf(node: JsxElement, s: Stringifier): RewriteContext {
+  return {
+    node,
+    attribute: (name) => attributeOf(node, name),
+    // A component written on one line holds phrasing, not paragraphs, and
+    // writing that as blocks would break the text at each inline element.
+    inner: () => (node.children.some((child) => FLOW.has(child.type)) ? flow(node.children, s) : s.inner(node as Node).trim()),
+    flow: (children) => flow(children, s),
+  };
+}
+
+/** The two parts of a site's Markdown copy, which are used together. */
+export interface LlmsCopy {
+  /**
+   * Give them to `defineDocs({ docs: { postprocess: { includeProcessedMarkdown: llms.options } } })`.
+   * They ask for the Markdown as text, so the plugin's edits are what a page is copied as.
+   */
+  options: LLMsOptions;
+  /**
+   * The remark plugin that writes the copy. Add it to the site's `remarkPlugins`
+   * in `defineConfig({ mdxOptions })`, so that it runs before the copy is made.
+   */
+  plugin: () => (tree: Tree, file: Source) => void;
+}
+
+/**
+ * The Markdown copy of each page, which agents read at `<page>.md`, through a
+ * docs MCP server and in `llms-full.txt`. Fumadocs writes the copy from the
+ * page's own source, so the copy of a component, a fenced block and a table
+ * is an edit to that source, made by a remark plugin before Fumadocs writes it.
  *
  * Layout components give way to their content, a few become plain Markdown, and
  * the visuals are left out: a page's prose carries every fact a visual shows. A
  * component the copy does not know, given a `label`, is written as that label
  * on a "Figure:" line.
  */
-export function llmsOptions(config: LlmsConfig = {}): LLMsOptions {
+export function llmsCopy(config: LlmsConfig = {}): LlmsCopy {
   const wrappers = new Set([...WRAPPERS, ...(config.wrappers ?? [])]);
   const rewrites = { ...REWRITES, ...config.rewrites };
-  const rewritten = new Set([...Object.keys(rewrites), ...KEPT]);
 
-  return {
-    // Tables without column alignment: padding each cell to its column's width
-    // would make the copies, and so llms-full.txt, about a fifth spaces and
-    // dashes. A later extension's handlers replace remark-gfm's.
-    extensions: [gfmTableToMarkdown({ tablePipeAlign: false })],
-    filterElement(node) {
-      if (!isJsx(node) || !node.name) return true;
-      if (rewritten.has(node.name)) return true;
-      if (wrappers.has(node.name)) return 'children-only';
-      return attributeOf(node, 'label') !== undefined;
-    },
-    stringify(node, parent, state, info) {
-      // A fenced block with a note or a status chip in its header: the header's
-      // words come first, so an agent loses nothing the page shows.
+  const plugin = () => (tree: Tree, file: Source) => {
+    const edit = (node: Tree, text: Parameters<typeof replaceSource>[2]) => replaceSource(file, node as Node, text, 'markdown');
+    const visit = (node: Tree) => {
       if (node.type === 'code') {
-        const code = node as unknown as { meta?: string | null };
-        const clean = stripNotation(node.value as string);
-        const bare = clean === node.value ? node : { ...node, value: clean };
-        const { rest, attributes } = parseCodeBlockAttributes(code.meta ?? '', ['title', 'note', 'status']);
-        const extra =
-          typeof attributes.note === 'string'
-            ? attributes.note
-            : attributes.status != null
-              ? statusLabel(String(attributes.status))
-              : undefined;
-        if (extra === undefined) return bare === node ? undefined : state.handle(bare as never, parent as never, state, info);
-        const label = typeof attributes.title === 'string' ? `${attributes.title} (${extra})` : extra;
-        const fence = state.handle({ ...bare, meta: rest.trim() || null } as never, parent as never, state, info);
-        return `${label}:\n\n${fence}`;
+        const text = codeCopy(node as Parameters<typeof codeCopy>[0]);
+        if (text !== undefined) edit(node, text);
+      } else if (node.type === 'table') {
+        edit(node, (s) => tableCopy(node, s));
+      } else if (isJsx(node) && node.name && !KEPT.includes(node.name)) {
+        const name = node.name;
+        const rewrite = Object.hasOwn(rewrites, name) ? rewrites[name] : undefined;
+        if (rewrite) {
+          edit(node, (s) => rewrite(contextOf(node, s)));
+        } else if (wrappers.has(name)) {
+          edit(node, (s) => contextOf(node, s).inner());
+        } else {
+          const label = attributeOf(node, 'label');
+          edit(node, label === undefined ? '' : `Figure: ${label}`);
+        }
       }
-      if (!isJsx(node) || !node.name) return undefined;
-      const rewrite = rewrites[node.name];
-      if (!rewrite) {
-        const label = wrappers.has(node.name) ? undefined : attributeOf(node, 'label');
-        return label === undefined ? undefined : `Figure: ${label}`;
-      }
-      // A component written on one line holds phrasing, not paragraphs, and
-      // writing that as flow would break the text at each inline element.
-      const inline = node.children.every((child) => !FLOW.has(child.type));
-      return rewrite({
-        node,
-        attribute: (name) => attributeOf(node, name),
-        inner: () =>
-          (inline
-            ? state.containerPhrasing({ type: 'paragraph', children: node.children } as never, info)
-            : state.containerFlow(node as never, info)
-          ).trim(),
-        flow: (children) => state.containerFlow({ type: 'root', children } as never, info).trim(),
-      });
-    },
+      for (const child of node.children ?? []) visit(child);
+    };
+    visit(tree);
   };
+
+  // `output: 'string'` keeps the copy a string written when the page is built,
+  // which Fumadocs does not do for a content source that renders pages for
+  // props, where a component's own Markdown form would replace these edits.
+  return { options: { output: 'string' }, plugin };
 }
