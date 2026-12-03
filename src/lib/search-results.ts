@@ -22,7 +22,6 @@ function closeMark(text: string): string {
 }
 
 // Fumadocs wraps each match in `<mark>`, and a cut keeps that markup whole.
-
 export function oneLine(content: string): string {
   const flat = content.replace(/\s+/g, ' ').trim();
   if (flat.length <= LINE_LENGTH) return flat;
@@ -44,7 +43,6 @@ export function oneLine(content: string): string {
 }
 
 // Fumadocs returns up to eight full-paragraph rows per page, so a page that repeats the query's word pushed every other page off the list.
-
 export function shapeRows(rows: SearchRow[]): SearchRow[] {
   const shaped: SearchRow[] = [];
   let seen = new Set<string>();

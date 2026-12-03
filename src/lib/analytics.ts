@@ -3,14 +3,13 @@ import type { PostHog, PostHogConfig } from 'posthog-js';
 /**
  * What a site sends to PostHog, and what it deliberately does not.
  *
- * Nothing here may import `posthog-js` as a value: that pulls the SDK (about 79 kB) into the chunk of every error component. `Analytics` loads it by dynamic import after hydration.
+ * Nothing here may import `posthog-js` as a value: that pulls the SDK into the chunk of every error component. `Analytics` loads it by dynamic import after hydration.
  */
 
 /** The name the site gives `Analytics`. */
 export type AnalyticsSite = string;
 
 // EU Cloud. `ui_host` is where links back into PostHog resolve.
-
 const API_HOST = 'https://eu.i.posthog.com';
 
 /** The ingestion host, for a Worker's own events, which use no SDK. */
@@ -18,7 +17,6 @@ export const POSTHOG_API_HOST = API_HOST;
 const UI_HOST = 'https://eu.posthog.com';
 
 // Pins the SDK's dated behavior bundle so upgrading the package cannot quietly change what is captured.
-
 const DEFAULTS = '2026-08-30' as const;
 
 /** The browser options. Each is a decision: PostHog's free allowances are shared by the whole organization, and a site only asks which pages are read and what is failing. */
@@ -65,11 +63,9 @@ export function siteProperties(site: AnalyticsSite): Record<string, string> {
 }
 
 // Null on the server, before the dynamic import resolves, and for good when the build had no key.
-
 let client: PostHog | null = null;
 
 // Errors from before the SDK loaded: one that breaks the first render happens before the SDK arrives. Bounded, because a loop would fill it.
-
 const pending: unknown[] = [];
 const PENDING_LIMIT = 10;
 

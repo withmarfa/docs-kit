@@ -180,7 +180,6 @@ afterAll(async () => {
 });
 
 // In the order of Fumadocs's own loader: the includes, the preset's plugins, the kit's, then the copy.
-
 async function built(mdx: string, config?: LlmsConfig, files: Record<string, string> = {}): Promise<string> {
   const site = await mkdtemp(path.join(tmpdir(), 'docs-kit-llms-'));
   folders.push(site);

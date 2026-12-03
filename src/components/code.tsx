@@ -53,7 +53,6 @@ function Status({ code }: { code: string }) {
 }
 
 // Reads the block's first `pre`, as Fumadocs does, so a terminal's output is left out, and writes `.nd-copy-ignore` spans as line breaks.
-
 function CopyCode() {
   const button = useRef<HTMLButtonElement>(null);
   const [checked, onClick] = useCopyButton(() => {
@@ -82,7 +81,6 @@ function CopyCode() {
 }
 
 // Fumadocs calls this where it draws its Copy button, so the extras share the row, and it stands in for the button itself.
-
 function actions(note: string | undefined, status: string | undefined) {
   return function Actions({ className, children }: ComponentProps<'div'>) {
     return (

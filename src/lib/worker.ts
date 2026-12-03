@@ -28,7 +28,6 @@ function withVaryAccept(response: Response): Response {
 
 // The router answers `406` to an `Accept` that names no HTML or wildcard, whatever the address, so a client asking for Markdown
 // at the root or a missing page would get no redirect or `404`.
-
 function withWildcard(request: Request): Request {
   const headers = new Headers(request.headers);
   headers.set('Accept', `${headers.get('Accept') ?? ''}, */*;q=0.1`);

@@ -262,6 +262,7 @@ describe('paged steps', () => {
 
     const body = () => container.querySelector<HTMLElement>('.docs-kit-paged-step')!.parentElement!;
     const settled = () => act(async () => {});
+    // Each move measures twice: the height before it, then the height after it.
     const measures = (...heights: number[]) => {
       Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
         configurable: true,
@@ -279,6 +280,7 @@ describe('paged steps', () => {
       expect(running).toHaveLength(1);
       log.length = 0;
       act(() => button('Next step').click());
+      // go() measures once, then the layout effect cancels before its own measure.
       expect(log).toEqual(['measure', 'cancel', 'measure', 'animate']);
       await settled();
       expect(running).toHaveLength(1);

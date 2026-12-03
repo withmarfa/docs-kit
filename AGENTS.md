@@ -56,7 +56,7 @@ Everything else has a better home, and one fact lives in one place:
 
 So never: narration or restating, history ("previously", "no longer", "used to"), our issue numbers, people, `TODO` or `FIXME` (file an issue), a paragraph where one line does, or text repeated between a type and its members.
 
-`scripts/check-comments.mjs`, run by the `build` job in `ci.yml`, fails a change whose added whole-line comments carry one of our issue or pull request numbers, `TODO` or `FIXME`, "previously" or "used to be", or that leave a TSDoc paragraph of more than four prose lines. Lists, tags and code blocks do not count as paragraphs. Generated files, `dist/`, Markdown and agent files are not checked, and `scripts/check-comments.test.mjs` pins the rules. A pattern cannot catch everything this section bans, so review holds the rest.
+`scripts/check-comments.mjs`, run by the `build` job in `ci.yml`, fails a change whose added whole-line comments carry one of our issue or pull request numbers, `TODO` or `FIXME`, "previously" or "used to be", or that leave a TSDoc paragraph of more than four prose lines. Lists, tags and code blocks do not count as paragraphs. `dist/`, Markdown and agent files are not checked, and `scripts/check-comments.test.mjs` pins the rules. A pattern cannot catch everything this section bans, so review holds the rest.
 
 ## Commands
 
@@ -66,6 +66,7 @@ pnpm types:check   # tsc --noEmit
 pnpm test          # vitest
 pnpm build         # tsdown, to dist/ with declarations
 pnpm pack:check    # packs the package and reads the tarball
+node --test scripts/check-comments.test.mjs   # the comment check's rules
 ```
 
 - A change a site will notice runs against a site before it is merged: pack the kit (`pnpm pack`) and add the tarball to the site with `pnpm add file:<path>`. Never commit a `file:` dependency in a site.

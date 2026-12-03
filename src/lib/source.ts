@@ -44,7 +44,6 @@ export function createSourceHelpers<S extends DocsSource>(source: S, options: So
   }
 
   // A single name such as `connect-your-agent` finds the page whose address ends in it, the nearest the root first; two at the same depth find neither, so a lookup never guesses.
-
   function findPage(slugs: string[]): Page | undefined {
     const exact = source.getPage(slugs) as Page | undefined;
     if (exact || slugs.length !== 1) return exact;

@@ -7,7 +7,6 @@ import { posthogOptions, setClient, siteProperties, type AnalyticsSite } from '.
  */
 
 // Module scope: React runs effects twice in development and `init` is not idempotent.
-
 let started = false;
 
 /** `posthogKey` is the project's public key. Without one nothing loads. `site` is sent on every event. */

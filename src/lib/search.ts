@@ -76,10 +76,12 @@ export function tokenizeSearchText(text: string, forQuery: boolean): string[] {
   return [...tokens];
 }
 
-// Mirrored in the MCP tool description.
+/** The pages a search returns by default. Mirrored in the MCP tool description. */
 export const DEFAULT_SEARCH_LIMIT = 10;
+/** The most pages a search returns: a larger limit is cut to it. Mirrored in the MCP tool description. */
 export const MAX_SEARCH_LIMIT = 50;
 
+/** Snippets kept per page, so one page cannot crowd out the rest of the hits. */
 export const MAX_SNIPPETS_PER_PAGE = 3;
 
 export interface SearchHit {
@@ -107,7 +109,6 @@ export function pathToSlugs(input: string): string[] {
 }
 
 // Fumadocs returns a page as its own row plus up to 8 matching sections (`groupBy.maxResult`).
-
 const ROWS_PER_PAGE = 9;
 
 const NAMED_ENTITIES: Record<string, string> = {
@@ -128,7 +129,6 @@ function toPlainText(text: string): string {
       return code <= 0x10ffff ? String.fromCodePoint(code) : whole;
     });
 }
-
 
 export interface SearchPage extends SourcePage {
   /** The page's file path in the content folder, such as `use/quickstart.mdx`. */
@@ -178,7 +178,6 @@ interface StructuredPage {
 }
 
 // More than a search asks for: a guide that BM25 puts tenth must be able to come first once its title and headings are weighed.
-
 const CANDIDATE_PAGES = 30;
 
 // What each part of a page earns it, in places of rank, when a query's words are in it.
@@ -206,7 +205,6 @@ interface PageProfile {
 }
 
 // Two rows with the same terms can differ in the last float digits by the order the index summed in, so ties are compared after this rounding.
-
 function scoreTier(score: number): number {
   return Math.round(score * 1e6);
 }
@@ -231,7 +229,6 @@ function profileText(text: string): TextProfile {
 }
 
 // The share of a query's words a text holds, with `backup` meeting `back up` either way. `query` holds singulars.
-
 function coverage(query: string[], text: TextProfile): number {
   if (query.length === 0 || text.have.size === 0) return 0;
   const covered = new Set<number>();

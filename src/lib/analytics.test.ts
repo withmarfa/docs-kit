@@ -3,7 +3,6 @@ import { posthogOptions, siteProperties } from './analytics';
 import type { PostHog } from 'posthog-js';
 
 // These hold decisions: turning a product back on has a cost against PostHog's shared free allowance, and this makes it deliberate.
-
 describe('what a site captures', () => {
   const options = posthogOptions();
 
@@ -59,7 +58,6 @@ describe('telling sites apart', () => {
 });
 
 // The queue and the client are module state, so each case takes a fresh copy of the module.
-
 describe('errors raised before the SDK has loaded', () => {
   function stub() {
     const captured: unknown[] = [];

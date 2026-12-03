@@ -162,7 +162,6 @@ function forwardFinder(text: string, char: string): (from: number) => number {
 
 // A scan, not a pattern: a pattern runs slowly on a long run of unclosed brackets.
 // Images go in their own first pass, so an image inside a link's text never closes the link.
-
 function cutBrackets(text: string, images: boolean): string {
   const closeBracket = forwardFinder(text, ']');
   const closeParen = forwardFinder(text, ')');
@@ -189,7 +188,6 @@ function cutBrackets(text: string, images: boolean): string {
 }
 
 // A scan, not a pattern: a pattern runs slowly on many openers with no closer.
-
 function replaceComments(text: string, replacement: (comment: string) => string): string {
   const kinds = [
     { open: '{/*', close: '*/}', next: -2 },
@@ -222,7 +220,6 @@ function replaceComments(text: string, replacement: (comment: string) => string)
 }
 
 // One pass over the backtick runs, not a pattern: a pattern runs slowly on many backticks with no closer.
-
 function mapCodeSpans(text: string, outside: (text: string) => string, inCode: (span: string) => string): string {
   const runs: { start: number; length: number }[] = [];
   for (let index = 0; index < text.length; index++) {
@@ -250,7 +247,6 @@ function mapCodeSpans(text: string, outside: (text: string) => string, inCode: (
 }
 
 // A scan, not a pattern: a pattern runs slowly on many openers with no closer.
-
 function findIncludes(text: string): { start: number; end: number; tag: string }[] {
   const found: { start: number; end: number; tag: string }[] = [];
   let closerAfter = -2;
@@ -327,7 +323,6 @@ interface Fence {
 }
 
 // A line holding only `FENCE_MARK` stands where each fence was, in order.
-
 function scan(body: string): { prose: string; fences: Fence[] } {
   const prose: string[] = [];
   const fences: Fence[] = [];

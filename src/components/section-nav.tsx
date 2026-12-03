@@ -12,6 +12,7 @@ function isUnder(pathname: string, prefix: string) {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
+/** Turns what a site writes into sections that know their pages. */
 export function createSections(specs: SectionSpec[]): Section[] {
   const prefixes = specs.flatMap((spec) => (spec.prefix ? [spec.prefix] : []));
   return specs.map(({ label, href, prefix }) => ({
@@ -52,7 +53,6 @@ export function SectionNav({ sections }: { sections: Section[] }) {
 }
 
 // No fill on the current row: the drawer's current page keeps the filled row, so the two do not both look selected.
-
 export function SectionList({ sections, className }: { sections: Section[]; className?: string }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const current = sectionFor(sections, pathname);

@@ -1,6 +1,5 @@
 // Each rule has a sample that breaks it, so a rule that stops firing fails a test instead of passing every page.
 
-
 import * as vitestApi from 'vitest';
 import { describe, expect, it } from 'vitest';
 import { fileURLToPath } from 'node:url';

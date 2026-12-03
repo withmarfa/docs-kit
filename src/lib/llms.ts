@@ -106,7 +106,6 @@ const REWRITES: Record<string, Rewrite> = {
 };
 
 // A Shiki notation comment in any comment syntax. The page's HTML drops it, but the Markdown copy is written from the source.
-
 const NOTATION = /[ \t]*(?:\/\/|\/\*|<!--|#|--|;|%)?[ \t]*\[!code [^\]\n]*\](?:[ \t]*(?:\*\/|-->))?/g;
 
 /** The code with its notation comments removed, and the lines that held only a comment. */
@@ -126,7 +125,6 @@ const KEPT = ['Folder', 'File'];
 type Tree = { type: string; children?: Tree[] };
 type Source = Parameters<typeof replaceSource>[0];
 type Node = Parameters<typeof replaceSource>[1];
-
 
 function fence(lang: string | null | undefined, meta: string, value: string): string {
   const info = [lang, meta].filter(Boolean).join(' ');
@@ -169,7 +167,6 @@ function ends(node: Tree): [Tree, Tree] | undefined {
 const CONTENT = '\0';
 
 // Cells are not padded to their column's width: that made the copies, and llms-full.txt, about a fifth spaces and dashes.
-
 function tableCopy(node: Tree & { align?: (string | null)[] }, cell: (cell: Tree) => string): string {
   const rows = (node.children ?? []).map((row) => (row.children ?? []).map((item) => cell(item).replace(/\s*\n\s*/g, ' ').trim()));
   const line = (cells: string[]) => `| ${cells.join(' | ')} |`;

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { checkPages, measure, proseText, splitPage, type CheckOptions, type Limits, type Page } from './page-limits';
 
-// Passed in so the kit does not depend on Vitest.
+/** The parts of Vitest the suite uses, passed in so the kit does not depend on it. */
 export interface VitestApi {
   describe: (name: string, fn: () => void) => unknown;
   it: (name: string, fn: () => void) => unknown;

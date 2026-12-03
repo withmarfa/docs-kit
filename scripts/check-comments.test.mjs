@@ -209,7 +209,6 @@ const cases = [
     'const s = `\n* see %123\n`',
     [],
   ],
-  ['a generated file', 'site/src/routeTree.gen.ts', '@@ TODO', []],
   ['a built file', 'dist/a.js', '@@ TODO', []],
   ['Markdown', 'a.md', '<!-- TODO -->\n@@ TODO', []],
   ['an agent file', '.claude/a.ts', '@@ TODO', []],

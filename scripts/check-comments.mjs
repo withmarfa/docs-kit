@@ -18,10 +18,7 @@ const hashKinds = /\.(?:ya?ml|sh|bash|py)$/
 
 export function isChecked(path) {
   if (!slashKinds.test(path) && !hashKinds.test(path)) return false
-  return !(
-    path.endsWith('routeTree.gen.ts') ||
-    /(^|\/)(dist|node_modules|_local|\.claude|\.codex|\.agents)\//.test(path)
-  )
+  return !/(^|\/)(dist|node_modules|_local|\.claude|\.codex|\.agents)\//.test(path)
 }
 
 const issueNumber = /(^|[^A-Za-z0-9_./-])#([0-9]{1,5})(?=[^0-9A-Za-z_]|$)/g

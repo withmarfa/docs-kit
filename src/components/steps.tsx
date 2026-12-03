@@ -40,7 +40,6 @@ const isStepHeading = (node: ReactNode) =>
   isValidElement(node) && (node.type === 'h3' || node.type === defaultMdxComponents.h3);
 
 // A `<Step>` is named by its first element. With none, each `###` heading starts a step, and what precedes the first heading joins it.
-
 function pagedSteps(children: ReactNode): PagedStep[] {
   const nodes = Children.toArray(children);
   const elements = nodes.filter(isValidElement) as ReactElement<WithChildren>[];
@@ -89,6 +88,7 @@ function PagedSteps({ children }: { children: ReactNode }) {
     const from = before.current;
     before.current = null;
     if (!element || from === null) return;
+    // A move made while the last one still runs would otherwise measure the animated height.
     element.getAnimations().forEach((animation) => animation.cancel());
     const to = element.offsetHeight;
     if (from === to || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
