@@ -25,12 +25,7 @@ export type PageHeaderProps = {
   children?: ReactNode;
 };
 
-/**
- * The top of a docs page: the title with the Copy Markdown button on its row,
- * then the description across the full width as a lead. Render it first inside
- * Fumadocs' `DocsPage`. A site that draws its own header uses `pageTitleClass`
- * and `pageDescriptionClass` with Fumadocs' `DocsTitle` and `DocsDescription`.
- */
+/** The top of a docs page. Render it first inside Fumadocs' `DocsPage`. A site with its own header uses `pageTitleClass` and `pageDescriptionClass`. */
 export function PageHeader({
   title,
   description,

@@ -3,8 +3,6 @@ import type * as PageTree from 'fumadocs-core/page-tree';
 import { describe, expect, it } from 'vitest';
 import { fullTitles, sidebarLabelPlugin } from './sidebar-label';
 
-// A fixture source: one page with a label, one without, and a folder that
-// opens on a labelled page.
 const fixture = loader({
   source: {
     files: [

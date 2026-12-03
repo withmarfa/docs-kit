@@ -24,8 +24,6 @@ function guide(count: number) {
   );
 }
 
-// What an MDX page compiles to for `###` headings written inside <Steps>: the
-// heading, then the blocks under it, as direct children.
 function written(titles: string[], lead?: string) {
   return (
     <Steps paged>

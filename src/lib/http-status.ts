@@ -1,5 +1,3 @@
-// The status chip on a response block: `status="200"` draws "200 OK".
-
 const REASONS: Record<string, string> = {
   '200': 'OK',
   '201': 'Created',
@@ -34,7 +32,7 @@ export function statusLabel(code: string): string {
   return reason ? `${code} ${reason}` : code;
 }
 
-/** Success is mint, an error red, and anything else (a redirect, say) neutral. */
+/** Success is `ok`, an error `error`, and anything else (a redirect, say) `neutral`. */
 export function statusTone(code: string): 'ok' | 'error' | 'neutral' {
   if (/^2\d\d$/.test(code)) return 'ok';
   if (/^[45]\d\d$/.test(code)) return 'error';

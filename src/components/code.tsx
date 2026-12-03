@@ -16,7 +16,7 @@ import {
 import { cn } from '../lib/cn';
 import { statusLabel, statusTone } from '../lib/http-status';
 
-/** A code block, or a terminal body, taller than this folds to its first lines, with a button to show the rest. */
+/** Lines above which a code block or terminal body folds to its first lines. */
 export const FOLD_AT = 24;
 
 /** True inside a code tab set, where the tabs are the block's header row. */
@@ -24,11 +24,7 @@ export const InCodeTabs = createContext(false);
 
 type Props = { className?: string; children?: ReactNode };
 
-/**
- * The number of lines in a highlighted block. Shiki writes each line as a
- * `span.line` inside the block's `code`, so this works the same on the server
- * and in the browser, before anything is measured.
- */
+/** The lines in a highlighted block, counted from Shiki's `span.line`s, so it works on the server before anything is measured. */
 export function countLines(pre: ReactNode): number {
   if (!isValidElement<Props>(pre)) return 0;
   const code = Children.toArray(pre.props.children).find(isValidElement) as ReactElement<Props> | undefined;
@@ -37,7 +33,6 @@ export function countLines(pre: ReactNode): number {
   ).length;
 }
 
-/** What a fenced block's meta adds to the header: `title="Response" note="Server-sent events" status="200"`. */
 type BlockProps = Omit<ComponentProps<'pre'>, 'title'> & {
   title?: string;
   note?: string;
@@ -46,7 +41,6 @@ type BlockProps = Omit<ComponentProps<'pre'>, 'title'> & {
   icon?: unknown;
 };
 
-/** Stands in for an absent title when a note or status gives the header row something to hold. */
 const NO_TITLE = <></>;
 
 function Status({ code }: { code: string }) {
@@ -58,12 +52,7 @@ function Status({ code }: { code: string }) {
   );
 }
 
-/**
- * Copy, with the two-squares icon the page's Copy Markdown button uses;
- * Fumadocs draws a clipboard. It reads the block's first `pre`, as Fumadocs
- * does, so a terminal's output is left out, and writes `.nd-copy-ignore`
- * spans as line breaks.
- */
+// Reads the block's first `pre`, as Fumadocs does, so a terminal's output is left out, and writes `.nd-copy-ignore` spans as line breaks.
 function CopyCode() {
   const button = useRef<HTMLButtonElement>(null);
   const [checked, onClick] = useCopyButton(() => {
@@ -91,12 +80,7 @@ function CopyCode() {
   );
 }
 
-/**
- * The header's right-hand side: an optional note or status chip, then Copy.
- * Fumadocs calls this where it draws its Copy button, so the extras sit
- * in the same row without a header of our own. It also stands in for the
- * button itself, which it draws when Fumadocs would have drawn its own.
- */
+// Fumadocs calls this where it draws its Copy button, so the extras share the row, and it stands in for the button itself.
 function actions(note: string | undefined, status: string | undefined) {
   return function Actions({ className, children }: ComponentProps<'div'>) {
     return (
@@ -109,13 +93,7 @@ function actions(note: string | undefined, status: string | undefined) {
   };
 }
 
-/**
- * The `pre` of every Markdown code block: Fumadocs' code block under one
- * header row, folded to its first lines when it is long, so a page doesn't
- * open on a wall of code. The fold hides lines from view only; Copy and the
- * Markdown copy take them all. In a code tab set the tabs are the header row
- * and the stylesheet moves Copy into it.
- */
+/** The `pre` of every Markdown code block, folded past `FOLD_AT` lines. The fold hides lines from view only: Copy and the Markdown copy take them all. */
 export function FoldingCodeBlock({ title, note, status, icon: _icon, ...props }: BlockProps) {
   return (
     <CodeBlockCard
@@ -182,7 +160,6 @@ function Fold({ lines, inTabs, children }: { lines: number; inTabs: boolean; chi
   );
 }
 
-/** The code block inside whatever MDX wrapped around a fenced block. */
 function findBlock(node: ReactNode): ReactElement<BlockProps> | undefined {
   if (!isValidElement<{ children?: ReactNode }>(node)) return undefined;
   if (node.type === FoldingCodeBlock) return node as ReactElement<BlockProps>;
@@ -193,12 +170,7 @@ function findBlock(node: ReactNode): ReactElement<BlockProps> | undefined {
   return undefined;
 }
 
-/**
- * A command and what it prints, as one block under a "Terminal" header: the
- * command, then its output in muted text, and Copy takes the command only.
- * Written in MDX as two fenced blocks inside `<Terminal>`. The whole body folds
- * like any block, by its total number of lines.
- */
+/** A command and its output as one block, written in MDX as two fenced blocks inside `<Terminal>`. Copy takes the command only. */
 export function Terminal({ children }: { children: ReactNode }) {
   const [command, output] = Children.toArray(children).filter(isValidElement);
   const first = findBlock(command);

@@ -20,7 +20,6 @@ function parseAccept(header: string): Range[] {
   return ranges;
 }
 
-/** The range that decides a media type: the most specific one that covers it. */
 function bestMatch(ranges: Range[], type: string, subtype: string) {
   let best: (Range & { specificity: number }) | undefined;
   for (const range of ranges) {
@@ -34,12 +33,8 @@ function bestMatch(ranges: Range[], type: string, subtype: string) {
 }
 
 /**
- * Whether an `Accept` header asks for Markdown ahead of HTML (RFC 9110, section
- * 12.5.1). Markdown wins on a higher quality value. On equal values it wins only
- * when the header names `text/markdown` itself and lists it before `text/html`,
- * so a header that lists `text/markdown` first, then `text/html` and a wildcard,
- * gets Markdown, while a bare wildcard, a `text` wildcard or a browser's header,
- * which all rank HTML at least as high, gets HTML.
+ * Whether an `Accept` header asks for Markdown ahead of HTML (RFC 9110, section 12.5.1). Markdown wins on a higher quality value,
+ * and on equal values only when the header names `text/markdown` itself and lists it before `text/html`.
  */
 export function prefersMarkdown(accept: string | null | undefined): boolean {
   if (!accept) return false;

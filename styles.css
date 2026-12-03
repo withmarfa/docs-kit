@@ -2,25 +2,12 @@
 @import 'fumadocs-ui/css/neutral.css';
 @import 'fumadocs-ui/css/preset.css';
 
-/* The components in dist use Tailwind classes, so the site's build has to scan
-   them. The path is relative to this file. */
+/* The components in dist use Tailwind classes, so the site's build has to scan them. */
 @source './dist';
 
-/* ── Tokens ────────────────────────────────────────────────────────────────
-   One quiet system, shared with WithMarfa's other sites: the same
-   canvas, hairline borders, soft fills instead of shadows, and two corner
-   sizes, one for controls and one for containers.
-
-   Fumadocs draws its corners with Tailwind's radius scale rather than a token
-   of its own, so the scale is retuned here and every component follows:
-   `rounded-md` is a control (10px), `rounded-lg` something inside a container
-   (10px), `rounded-xl` a container (14px).
-
-   Shadows follow the same scale. Fumadocs and the API renderer use the small
-   ones on surfaces in the page (code blocks, callouts, cards, request panels)
-   and the large ones on layers that float (menus and popovers), so the small
-   ones are flat and the large ones soft. The API renderer's select menu floats
-   on a small one, so it is drawn flat, with its border. */
+/* ── Tokens ──────────────────────────────────────────────────────────────
+   Fumadocs draws its corners with Tailwind's radius scale, so the scale is retuned here: `rounded-md` is a control, `rounded-lg` something inside a container, `rounded-xl` a container.
+   Fumadocs and the API renderer use the small shadows on surfaces and the large ones on floating layers, so the small ones are flat. The API renderer's select menu floats on a small one, so it is drawn flat, with its border. */
 @theme {
   --radius-sm: 0.375rem;
   --radius-md: 0.625rem;
@@ -33,20 +20,14 @@
 }
 
 :root {
-  /* Full-width up to 1920px, then centre. Below this the grid fills the screen
-     (sidebar hard left, TOC hard right); above it the whole layout centres with
-     symmetric margins. The readable body column is capped separately (below),
-     so the spare width becomes breathing room between the columns rather than
-     making the body too wide. */
+  /* Full-width up to 1920px, then centre. The readable body column is capped separately (below). */
   --fd-layout-width: 120rem;
   --docs-kit-shadow-near: rgb(0 0 0 / 0.04);
   --docs-kit-shadow-far: rgb(0 0 0 / 0.08);
 }
-/* Light values are scoped to :root:not(.dark), because an unscoped :root
-   would win on source order and hold in dark mode too. */
+/* Light values are scoped to :root:not(.dark), because an unscoped :root would win on source order and hold in dark mode too. */
 :root:not(.dark) {
-  /* The website's canvas. Cards sit a touch brighter, so they read as a flat
-     lift without a shadow. */
+  /* Cards sit a touch brighter than the canvas, so they read as a lift without a shadow. */
   --color-fd-background: #fdfdfc;
   --color-fd-card: #ffffff;
   --color-fd-border: #e8e8e6;
@@ -55,9 +36,7 @@
   --color-fd-accent: #efefee;
   --color-fd-popover: #ffffff;
 
-  /* Callout tints, the Soft family: a panel, a title and a body color for each
-     kind of note, built from one hue and chroma. Other components that carry a
-     kind of note, such as a status chip, use the same tokens. */
+  /* Callout tints: a panel, a title and a body color for each kind of note. A status chip uses the same tokens. */
   --docs-kit-callout-warning-bg: oklch(96.3% calc(.16 * 0.14) 60);
   --docs-kit-callout-warning-title: oklch(38% calc(.16 * 0.55) 60);
   --docs-kit-callout-warning-body: oklch(38% calc(.16 * 0.3) 60 / 0.85);
@@ -95,13 +74,8 @@
 }
 
 /* ── Type ──────────────────────────────────────────────────────────────────
-   The website's reading sizes: a 16px body (15px on phones) on a 1.625 line,
-   headings a step or two above the body rather than near the title.
-
-   The prose plugin writes its styles into the utilities layer, so these sit
-   there too, later in source order. Each rule keeps the plugin's exclusion of
-   `not-prose`, so a heading a component draws itself, such as a card's title,
-   keeps its own size. */
+   The prose plugin writes its styles into the utilities layer, so these sit there too, later in source order.
+   Each rule keeps the plugin's exclusion of `not-prose`, so a heading a component draws itself keeps its own size. */
 @layer utilities {
   .prose {
     line-height: 1.7;
@@ -112,8 +86,7 @@
   .prose :where(li):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
     margin-block: 0.375em;
   }
-  /* The plugin starts the body flush with what is above it; the margins
-     above would otherwise undo that. */
+  /* The margins above would otherwise undo the plugin's flush start. */
   .prose > :first-child {
     margin-top: 0;
   }
@@ -121,8 +94,6 @@
     margin-bottom: 0;
   }
 
-  /* A link reads as text with a light underline that darkens on hover,
-     rather than medium-weight text under a black rule. */
   .prose :where(a:not([data-card])):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
     font-weight: inherit;
     text-decoration-line: underline;
@@ -136,13 +107,8 @@
     text-decoration-color: currentColor;
   }
 
-  /* Code in a sentence is a soft fill with no border, so several in one
-     paragraph read as part of the text rather than a row of buttons. A long
-     value, such as a URL, breaks anywhere rather than running off a phone; a
-     short one, which `rehypeTableLabels` marks `data-short`, stays whole, where
-     a break would split a name such as `invalid-argument` at its hyphen. Long
-     code in a table cell also carries `<wbr>` at its separators, so it breaks
-     there first and anywhere only as a last resort. */
+  /* A long value, such as a URL, breaks anywhere rather than running off a phone; a short one, which `rehypeTableLabels` marks `data-short`, stays whole,
+     where a break would split `invalid-argument` at its hyphen. Long code in a table cell carries `<wbr>` at its separators, so it breaks there first. */
   .prose :where(code):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
     overflow-wrap: anywhere;
     padding: 0.125em 0.375em;
@@ -153,8 +119,6 @@
   .prose :where(code[data-short]):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
     white-space: nowrap;
   }
-  /* A heading that is only a name in code, such as a reference page's member,
-     reads as monospace text, not as a chip above the signature. */
   .prose :is(h2, h3, h4):not(:where([class~='not-prose'], [class~='not-prose'] *)) > code:only-child,
   .prose :is(h2, h3, h4):not(:where([class~='not-prose'], [class~='not-prose'] *)) > a > code:only-child {
     padding: 0;
@@ -191,26 +155,15 @@
 }
 
 /* ── Content width ─────────────────────────────────────────────────────────
-   One readable body width across every page type, centred in the main column
-   so the spare width (from the full-width layout) reads as breathing room on
-   both sides rather than a too-wide body or dead page margins.
-
-   An explicit width (capped to 100% on narrow screens) rather than max-width is
-   deliberate: max-width + auto margins triggers shrink-to-fit, and the OpenAPI
-   body nests a container query that can't resolve its size during intrinsic
-   sizing — so it would collapse. A fixed width sidesteps that.
-
-   Narrative / MDX pages: a single 680px column, centred. Overrides fumadocs'
-   default *:max-w-[900px] child cap (the #id selector wins on specificity). */
+   An explicit width, not max-width: max-width with auto margins triggers shrink-to-fit, and the OpenAPI body nests a container query that cannot resolve its size
+   during intrinsic sizing, so it would collapse. The #id selector overrides fumadocs' default *:max-w-[900px] child cap by specificity. */
 #nd-page:not([data-full='true']) > * {
   width: 680px;
   max-width: 100%;
   margin-inline: auto;
 }
 
-/* Sidebar groups and selected-row fills already communicate hierarchy and
-   location. Remove the generated rails, retain a small nested offset, and draw
-   keyboard focus inside the row, so the scroll viewport never clips it. */
+/* Remove the generated rails, and draw keyboard focus inside the row so the scroll viewport never clips it. */
 #nd-sidebar [class*='before:bg-fd-border']::before,
 #nd-sidebar-mobile [class*='before:bg-fd-border']::before,
 #nd-sidebar a[data-active='true']::before,
@@ -222,11 +175,8 @@
   padding-inline-start: 0.75rem !important;
   padding-inline-end: 0.5rem !important;
 }
-/* A folder inside a folder (Core types in Types) lines up with the pages beside
-   it, and its own pages sit one step further in. Fumadocs steps every level
-   in by 0.75rem, which the rule above flattens for the first level only. Only
-   the outer folder's container carries the rail class, so the inner one is
-   found as a collapsible inside it. */
+/* Fumadocs steps every level in by 0.75rem, which the rule above flattens for the first level only. Only the outer folder's container carries the rail class,
+   so the inner one is found as a collapsible inside it. */
 #nd-sidebar [class*='before:bg-fd-border'] button,
 #nd-sidebar-mobile [class*='before:bg-fd-border'] button {
   padding-inline-start: 0.75rem !important;
@@ -235,8 +185,7 @@
 #nd-sidebar-mobile [class*='before:bg-fd-border'] [class*='overflow-hidden'] a {
   padding-inline-start: 1.25rem !important;
 }
-/* The selected row takes the top bar's section-pill fill, so there is one
-   "you are here" color; Fumadocs' primary/10 reads darker in light mode. */
+/* One "you are here" color with the top bar's section pill; Fumadocs' primary/10 reads darker in light mode. */
 #nd-sidebar a[data-active='true'],
 #nd-sidebar-mobile a[data-active='true'] {
   background-color: var(--color-fd-accent);
@@ -247,11 +196,8 @@
   outline-offset: -2px;
 }
 
-/* An external sidebar item (The contract) leaves the site. Fumadocs draws it
-   with a boxed icon before the name and offers no prop to change that, so hide
-   the icon and end the row with a plain arrow, the place other rows keep their
-   chevron. The scroll viewport keeps the footer's icon links out of it. The
-   arrow is Lucide's arrow-up-right, cut from currentColor. */
+/* Fumadocs draws an external item with a boxed icon and offers no prop to change it, so the icon is hidden and the row ends in Lucide's arrow-up-right, cut from currentColor.
+   The scroll viewport keeps the footer's icon links out of it. */
 #nd-sidebar [data-radix-scroll-area-viewport] a[target='_blank'] > svg:first-child,
 #nd-sidebar-mobile [data-radix-scroll-area-viewport] a[target='_blank'] > svg:first-child {
   display: none;
@@ -270,10 +216,7 @@
 
 /* ── Mobile menu ────────────────────────────────────────────────────────── */
 
-/* The base drawer is an 85%-wide panel over the whole screen. Make it the
-   landing menu's panel: the full width, under the top bar, which stays, with
-   no border or shadow, and the bar's menu button as its one close control. The
-   panel's own close button, at its top right, is left out. */
+/* Makes the base drawer the landing menu's panel: full width under the top bar, with the bar's menu button as its one close control. */
 #nd-sidebar-mobile {
   top: calc(var(--fd-docs-row-1, 0px) + 3.5rem);
   width: 100%;
@@ -296,12 +239,8 @@ html > body[data-scroll-locked] {
 
 /* ── Page rhythm ────────────────────────────────────────────────────────── */
 
-/* Vertical rhythm.
-   - The article starts 2.5rem below the header wherever the sidebar sits
-     beside it (md and up), rather than Fumadocs' 3.5rem; the sidebar is padded
-     to match below, so its first label sits on the title's line.
-   - Tighten the gap between the breadcrumb eyebrow and the heading (the article
-     is a flex column with a 16px gap; 8px reads tighter without crowding). */
+/* The article starts 2.5rem below the header (Fumadocs: 3.5rem), and the sidebar is padded to match so its first label sits on the title's line.
+   The breadcrumb-to-heading gap is 8px, not the flex column's 16px. */
 @media (min-width: 768px) {
   #nd-page {
     padding-top: 2.5rem;
@@ -311,55 +250,38 @@ html > body[data-scroll-locked] {
   gap: 0.5rem;
 }
 
-/* The desktop sidebar's header slot holds only the collapse trigger, which is
-   inert in our non-collapsible top-nav config. fumadocs hides this slot when
-   it's empty, but the (visually hidden) trigger keeps it technically non-empty,
-   leaving ~24px of dead space that pushes the first nav item below the main
-   content's first line. Drop it so both columns' first lines align. */
+/* The desktop sidebar's header slot holds only the inert collapse trigger. Fumadocs hides the slot when empty, but the visually hidden trigger keeps it non-empty,
+   leaving about 24px of dead space that pushes the first nav item below the content's first line. */
 #nd-sidebar > div:first-child:has(> button) {
   display: none;
 }
-/* The sections list a site opts into (`createDocsHeaders`) fills the header
-   below 1024px and hides itself above, which would leave the header's padding
-   behind. */
+/* The sections list fills the header below 1024px and hides itself above, which would leave the header's padding behind. */
 @media (min-width: 1024px) {
   #nd-sidebar > div:first-child:has(> .docs-kit-sections:only-child) {
     display: none;
   }
 }
-/* A section row's label starts where a page link's does, 8px in, so the
-   sections and the pages below them share one left edge. */
+/* A section row's label starts 8px in, where a page link's does. */
 .docs-kit-sections > a {
   padding-inline: 0.5rem;
 }
-/* Narrower than Fumadocs' 268px, which leaves the page more room. */
+/* Narrower than Fumadocs' 268px. */
 @media (min-width: 768px) {
   #nd-notebook-layout:has(#nd-sidebar) {
     --fd-sidebar-width: 256px;
   }
 }
-/* The sidebar's list starts 1rem below the header on its own; this puts its
-   first label on the page title's line. */
+/* The list starts 1rem below the header on its own; this puts its first label on the page title's line. */
 @media (min-width: 768px) {
   #nd-sidebar {
     padding-top: 1.5rem;
   }
 }
 /* ── Tables ───────────────────────────────────────────────────────────────
-   A table is open: no frame and no header fill, only hairline rules between
-   rows and a small muted header, so it reads as quietly as the prose around
-   it. Cells start at the top, so a row reads from its first line, and table
-   text takes a tighter line height than the body. A table inside a `not-prose`
-   box, such as a live editor, is the site's own and keeps none of this.
-
-   Columns are set by how many there are, not by what they hold, so two tables
-   in one page put their columns on the same lines. Up to five columns the layout
-   is fixed: a first column of 45% in a table of two (a name and what it means) or
-   30% in a table of three, and the others share the rest. A table of four or five
-   has equal columns. A wider table keeps the browser's own sizing and scrolls
-   sideways. The header row carries the widths, and a header wraps where it must.
-   A cell that cannot fit a long word breaks it, at a hyphen where there is one;
-   `break-word`, unlike `anywhere`, leaves it whole when it fits. */
+   A table inside a `not-prose` box, such as a live editor, is the site's own and keeps none of this.
+   Columns are set by how many there are, so two tables on one page share column lines: up to five columns the layout is fixed (a first column of 45% in a table of two,
+   30% in a table of three, the others sharing the rest, equal columns for four or five); a wider table keeps the browser's sizing and scrolls sideways.
+   `break-word`, unlike `anywhere`, leaves a long word whole when it fits. */
 .prose table:not(:where([class~='not-prose'], [class~='not-prose'] *)) {
   width: 100%;
   border: 0;
@@ -395,18 +317,10 @@ html > body[data-scroll-locked] {
   border-bottom-width: 0;
 }
 
-/* On a narrow column each row becomes an entry: the first cell is its name, and
-   the cells after it stack under it at full width, so no table scrolls
-   sideways. "Narrow" is the width of the column the table sits in, not of the
-   screen: beside a sidebar a tablet's column is as narrow as a phone's, and
-   three columns of it leave one a sliver. The wrapper `getDocsKitMDXComponents`
-   draws around a table is the container. The header row is hidden from sight,
-   so every cell after the first writes its column's name before its value,
-   from the `data-label` that `rehypeTableLabels` sets: the first cell is the
-   entry's title, and the label is what says what the others are to it, in a
-   two-column table as in a wider one. An empty cell is left out. A screen reader still meets a table: the plugin gives each part its
-   role, the header row stays in the accessibility tree, and the written label
-   has empty alternative text, so a header is heard once, from the table. */
+/* On a narrow column each row becomes an entry: the first cell is its title and the cells after it stack under it, so no table scrolls sideways.
+   "Narrow" is the column the table sits in (the wrapper `getDocsKitMDXComponents` draws is the container), not the screen: beside a sidebar a tablet's column is as narrow as a phone's.
+   Each later cell writes its column's name from the `data-label` that `rehypeTableLabels` sets. A screen reader still meets a table: the plugin gives each part its role,
+   the header row stays in the accessibility tree, and the written label has empty alternative text, so a header is heard once. */
 .docs-kit-table {
   container: docs-kit-table / inline-size;
 }
@@ -462,10 +376,7 @@ html > body[data-scroll-locked] {
 }
 
 /* ── Steps ────────────────────────────────────────────────────────────────
-   The step number as a small outlined counter on the rail, rather than a
-   filled disc a size larger than the text beside it. A `###` heading written
-   straight inside Steps starts a step as a `<Step>` does, so it takes the same
-   counter. */
+   A `###` heading written straight inside Steps takes the same counter as a `<Step>`. */
 .fd-steps > h3 {
   @apply fd-step;
 }
@@ -482,30 +393,26 @@ html > body[data-scroll-locked] {
   font-variant-numeric: tabular-nums;
 }
 
-/* The card is half the width, on its own side. The footer's grid is always two
-   columns (PageFooter); a lone next card moves to the second. Below the
-   footer's own 32rem the card takes the full width, as for any card there. */
+/* The footer's grid is always two columns (PageFooter), so a lone next card moves to the second. */
 @container (min-width: 32rem) {
   .docs-kit-page-footer[data-lone='next'] > a {
     grid-column-start: 2;
   }
 }
 
-/* The page keeps room under its last card, where Fumadocs leaves 24px. */
+/* Fumadocs leaves 24px under the last card. */
 #nd-page {
   padding-bottom: 5rem;
 }
 
-/* A previous or next card shows its whole description, which is one sentence;
-   Fumadocs cuts it to one line, and a cut at two lines ended some mid-sentence. */
+/* Fumadocs cuts a description to one line, and a cut at two lines ended some mid-sentence. */
 .docs-kit-page-footer > a > p:last-child {
   overflow: visible;
   white-space: normal;
   text-overflow: clip;
 }
 
-/* Code in a previous or next card's description, set like code in a sentence.
-   The card is not inside the prose, so it needs its own rule. */
+/* The card is not inside the prose, so it needs its own rule. */
 .docs-kit-page-footer code {
   padding: 0.125em 0.375em;
   border-radius: var(--radius-sm);
@@ -514,10 +421,7 @@ html > body[data-scroll-locked] {
   font-size: 0.875em;
 }
 
-/* ── Search box ───────────────────────────────────────────────────────────
-   SearchDialog lists a page's title, then at most three matches under it, each
-   on one line. A match that is still too long ends in an ellipsis at the edge
-   rather than wrapping to a paragraph. */
+/* ── Search box ───────────────────────────────────────────────────────────  */
 .docs-kit-search-item > div.min-w-0 {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -528,10 +432,7 @@ html > body[data-scroll-locked] {
   display: inline;
 }
 
-/* A row that is only code, such as a member's signature, is one chip. It
-   clips inside its own edges with an ellipsis, so the chip stays whole; the
-   row's clip would cut across the chip's padding and, when the text just
-   fits, leave a chip with no right edge and no ellipsis. */
+/* A code-only row, such as a member's signature, clips inside its own edges: the row's clip would cut across the chip's padding and, when the text just fits, leave no right edge and no ellipsis. */
 .docs-kit-search-item > div.min-w-0 > p > code:only-child {
   display: inline-block;
   max-width: 100%;
@@ -554,15 +455,8 @@ html > body[data-scroll-locked] {
 }
 
 /* ── Code blocks ──────────────────────────────────────────────────────────
-   A code block is a white card: the card fill, a hairline border, the
-   container corner and no shadow. It has one header row, 42px tall: a bold
-   label (the block's `title`, or "Terminal") or a set's tabs on the left, a
-   note or a status chip, then Copy on the right. The label and the code start
-   at the same 18px inset. A set of tabs, in the docs and in the API
-   reference, draws its tab list as that header, and the stylesheet moves the
-   active block's Copy button up into it. Selected by Shiki's class and
-   Radix's roles, which every block and tab set renders. Code tabs are the
-   tab sets on the card fill; the other tab sets are on the secondary fill. */
+   One header row, 42px tall, with the label and the code at the same 18px inset. A tab list is that header and the stylesheet moves the active block's Copy button into it.
+   Selected by Shiki's class and Radix's roles. Code tabs are the tab sets on the card fill; the other tab sets are on the secondary fill. */
 :root {
   --docs-kit-chip-ok-bg: oklch(96.3% 0.0168 165);
   --docs-kit-chip-ok-fg: oklch(38% 0.066 165);
@@ -586,10 +480,7 @@ figure.shiki .fd-scroll-container {
   --padding-left: 1.125rem;
   --padding-right: 1.125rem;
 }
-/* A block with no header row keeps Copy in its top corner. Fumadocs sets the
-   right padding inline, so this one needs !important to keep a line's end
-   clear of the button. A line that scrolls sideways still passes under the
-   button, so the button has the block's fill and a fade on its left. */
+/* Fumadocs sets the right padding inline, so this needs !important to keep a line's end clear of the button. */
 figure.shiki {
   --docs-kit-code-bg: var(--color-fd-card);
 }
@@ -611,8 +502,7 @@ figure.shiki:not(:has(figcaption)) > div.absolute::before {
   background: linear-gradient(to right, transparent, var(--docs-kit-code-bg));
   pointer-events: none;
 }
-/* The strip between the button and the block's edge, so a line that scrolls
-   under the button does not show again past it. */
+/* Hides a line that scrolls under the button from showing again past it. */
 figure.shiki:not(:has(figcaption)) > div.absolute::after {
   content: '';
   position: absolute;
@@ -623,7 +513,6 @@ figure.shiki:not(:has(figcaption)) > div.absolute::after {
   pointer-events: none;
 }
 
-/* The header row of a block on its own. */
 figure.shiki > div:has(> figcaption) {
   display: flex;
   align-items: center;
@@ -665,7 +554,6 @@ figure.shiki figcaption {
   color: var(--docs-kit-chip-error-fg);
 }
 
-/* Copy: a quiet 28px icon that gets a pill on hover. */
 figure.shiki button[aria-live] {
   width: 1.75rem;
   height: 1.75rem;
@@ -683,7 +571,6 @@ figure.shiki button[aria-live][data-checked] {
   color: var(--color-fd-foreground);
 }
 
-/* A set of code tabs: one card, the tab list as its header row. */
 :is(div[data-orientation='horizontal'].bg-fd-card, div[data-orientation='horizontal'].bg-fd-secondary:has(> [role='tabpanel'] > figure.shiki:only-child)):has(> [role='tablist']) {
   overflow: hidden;
   border-color: var(--color-fd-border);
@@ -696,15 +583,13 @@ figure.shiki button[aria-live][data-checked] {
   align-items: center;
   gap: 0.25rem;
   height: 2.625rem;
-  /* The right side leaves room for Copy, which sits in this row. */
   padding: 0 3rem 0 1.125rem;
   scrollbar-width: none;
-  /* Tabs that run past the row, such as a dozen status codes, fade out before Copy. */
   mask-image: linear-gradient(to right, #000 calc(100% - 3.5rem), transparent calc(100% - 2.75rem));
 }
 :is(div[data-orientation='horizontal'].bg-fd-card, div[data-orientation='horizontal'].bg-fd-secondary:has(> [role='tabpanel'] > figure.shiki:only-child)) > [role='tablist'] > [role='tab'] {
   flex: none;
-  /* The pill hangs 11px left of the inset, so the tab's text lines up with the code. */
+  /* The pill hangs 11px left of the inset. */
   margin-inline-start: -0.6875rem;
   padding: 0.1875rem 0.6875rem;
   border: 0;
@@ -754,15 +639,12 @@ figure.shiki button[aria-live][data-checked] {
   display: none;
 }
 
-/* The other tab sets, such as two ways to claim an instance: one surface with
-   its tabs above a hairline. */
 div[data-orientation='horizontal']:not(.bg-fd-card):not(:has(> [role='tabpanel'] > figure.shiki:only-child)):has(> [role='tablist']) {
   overflow: hidden;
   border-color: var(--color-fd-border);
   border-radius: var(--radius-xl);
   background-color: var(--color-fd-card);
   box-shadow: none;
-  /* The tabs are the same soft pills as a code block's, in the same 42px row. */
   & > [role='tablist'] {
     display: flex;
     align-items: center;
@@ -800,8 +682,6 @@ div[data-orientation='horizontal']:not(.bg-fd-card):not(:has(> [role='tabpanel']
   border-radius: 0;
   background-color: transparent;
 }
-/* A code block inside that panel takes a soft fill, so a white card does not
-   sit inside a white card. */
 div[data-orientation='horizontal']:not(.bg-fd-card):not(:has(> [role='tabpanel'] > figure.shiki:only-child)):has(> [role='tablist']) > [role='tabpanel'] :is(figure.shiki, .docs-kit-fold) {
   --docs-kit-code-bg: var(--color-fd-muted);
   border-color: transparent;
@@ -809,12 +689,7 @@ div[data-orientation='horizontal']:not(.bg-fd-card):not(:has(> [role='tabpanel']
 }
 
 /* ── Highlighted and changed lines ────────────────────────────────────────
-   A line a page marks with `// [!code highlight]` takes a quiet tint across the
-   block and a 2px bar on its left in the text color. `// [!code ++]` and
-   `// [!code --]` mark lines a before-and-after example adds and removes, with
-   Fumadocs's marker in the gutter and its tint of green or red. Shiki's
-   notation transformers are on in `codeOptions`, and the copy of the page
-   drops the comments. */
+   Shiki's notation transformers are on in `codeOptions`, and the copy of the page drops the comments. */
 figure.shiki .line.highlighted {
   background-color: color-mix(in oklab, var(--color-fd-foreground) 6%, transparent);
 }
@@ -825,10 +700,7 @@ figure.shiki .line.highlighted::after {
 }
 
 /* ── Long code and terminals ──────────────────────────────────────────────
-   A block, or a terminal body, taller than 24 lines shows its first lines and
-   fades into a button under a hairline that opens the rest; open, it shows
-   every line rather than scrolling inside a 600px box. The wrapper is the
-   card, so the button sits inside it; in a set of tabs the set is the card. */
+   Taller than 24 lines (`FOLD_AT`) a block folds. The wrapper is the card, so the button sits inside it; in a set of tabs the set is the card. */
 .docs-kit-fold {
   position: relative;
   margin-block: 1rem;
@@ -881,8 +753,6 @@ figure.shiki .line.highlighted::after {
   color: var(--color-fd-foreground);
 }
 
-/* A terminal is one body: the command, then what it printed in muted text,
-   a gap apart and with no rule between. Only the output is muted. */
 .docs-kit-terminal-output {
   margin-top: 0.625rem;
 }
@@ -891,14 +761,8 @@ figure.shiki .line.highlighted::after {
   color: var(--color-fd-muted-foreground) !important;
 }
 
-/* Below 1024px a block's lines wrap instead of scrolling sideways, so a
-   command with an ID or a hash shows whole, and a wrapped line is indented so
-   it reads as the line before it going on. From 768px the docs sidebar still
-   takes 268px, which leaves a page under 500px of text: a long line there
-   would be cut off at the edge with nothing to say it scrolls. The indent is
-   added to the block's own padding, so a first line does not touch the border.
-   The doubled class out-ranks Fumadocs's own padding on a line, which sets it
-   under a longer selector. Copy still takes each line as written. */
+/* Below 1024px lines wrap: from 768px the docs sidebar still takes 268px, leaving under 500px of text, where a long line would be cut off with nothing to say it scrolls.
+   The doubled class out-ranks Fumadocs's own padding, which sets it under a longer selector. */
 @media (max-width: 63.9375rem) {
   figure.shiki pre {
     width: auto;
@@ -915,11 +779,7 @@ figure.shiki .line.highlighted::after {
 }
 
 /* ── Steps, one at a time ─────────────────────────────────────────────────
-   A tutorial's steps as one card: the step indicator and the Previous and
-   Next buttons in a row that stays put, then the step, then a button to the
-   next one. The card takes each step's height; Steps animates the change.
-   The controls are sized to the code block's copy button and the page
-   actions beside them, so they read as part of the page, not on top of it. */
+   Steps animates the card's height change. */
 .docs-kit-paged {
   margin-block: 1.5rem;
   padding: 1rem;
@@ -971,8 +831,7 @@ figure.shiki .line.highlighted::after {
 .docs-kit-paged-next:hover {
   background-color: color-mix(in oklab, var(--color-fd-foreground) 11%, transparent);
 }
-/* aria-disabled rather than disabled, so focus stays on the button at the
-   first and last step. */
+/* aria-disabled, not disabled, so focus stays on the button at the first and last step. */
 .docs-kit-paged-arrow[aria-disabled='true'] {
   background-color: color-mix(in oklab, var(--color-fd-foreground) 3%, transparent);
   color: color-mix(in oklab, var(--color-fd-foreground) 28%, transparent);
@@ -981,8 +840,6 @@ figure.shiki .line.highlighted::after {
   width: 1rem;
   height: 1rem;
 }
-/* A link to a step's heading lands with the card's top row in view: the
-   card's own offset plus its border, padding, top row and gap. */
 .docs-kit-paged-step :is(h2, h3, h4)[id] {
   scroll-margin-top: calc(var(--fd-docs-row-3, 3.5rem) + 4.8125rem + 1px);
 }
@@ -1016,7 +873,6 @@ figure.shiki .line.highlighted::after {
     transition: none;
   }
 }
-/* Printed, or with no script, every step shows, one after another. */
 @media print, (scripting: none) {
   .docs-kit-paged-head,
   .docs-kit-paged-next {
@@ -1026,9 +882,7 @@ figure.shiki .line.highlighted::after {
     margin-top: 2rem;
   }
 }
-/* Tailwind's base layer hides [hidden] with !important, and an important
-   declaration in an earlier layer beats one outside it, so the override sits
-   in the same layer and wins on specificity. */
+/* Tailwind's base layer hides [hidden] with !important, and an important declaration in an earlier layer beats one outside it, so this sits in the same layer. */
 @layer base {
   @media print, (scripting: none) {
     .docs-kit-paged-step[hidden] {
@@ -1038,9 +892,7 @@ figure.shiki .line.highlighted::after {
   }
 }
 
-/* ── Pointer and focus ────────────────────────────────────────────────────
-   Tailwind's reset gives every button the default cursor. Anything a reader
-   can press shows a pointer, unless it is disabled. */
+/* ── Pointer and focus ────────────────────────────────────────────────────  */
 :is(
     button,
     input[type='button'],
@@ -1055,15 +907,8 @@ figure.shiki .line.highlighted::after {
   cursor: pointer;
 }
 
-/* One neutral ring for keyboard focus everywhere, and none after a click.
-   PointerFocus sets data-input on the root element:
-   "keyboard" once the reader presses Tab, "pointer" on any press of the
-   mouse, pen or finger. Browsers match :focus-visible after a click once a
-   key is pressed, such as an arrow to scroll, so :focus-visible alone would
-   draw a ring on a button the reader only clicked. A text field keeps its
-   focus after a click, because the reader is typing there.
-   Fumadocs also draws a ring of its own with a shadow, which the first
-   declaration turns off. */
+/* PointerFocus sets data-input on the root: browsers match :focus-visible after a click once a key is pressed, so :focus-visible alone would ring a button only clicked.
+   A text field keeps its focus after a click. The first declaration turns off Fumadocs's own shadow ring. */
 :focus-visible {
   --tw-ring-shadow: 0 0 #0000;
   outline: 2px solid color-mix(in oklab, var(--color-fd-foreground) 50%, transparent);
@@ -1080,17 +925,14 @@ html[data-input='pointer']
   ) {
   outline: none;
 }
-/* A target that script focuses, such as a step or a dialog, is never reached
-   with Tab, and a ring around the whole of it says nothing. */
+/* Script-focused targets, such as a step or a dialog, are never reached with Tab. */
 [tabindex='-1']:focus-visible {
   outline: none;
 }
-/* A link follows the shape of its text unless a class already rounds it. */
 a:where(:not([class*='rounded'])):focus-visible {
   border-radius: 4px;
 }
-/* A scrollable region, a tab list, a summary or a code fold button sits in a
-   box that clips what is drawn outside it, so the ring is drawn inside. */
+/* A box that clips what is drawn outside it, so the ring is drawn inside. */
 [tabindex='0']:focus-visible,
 [role='tab']:focus-visible,
 summary:focus-visible,
@@ -1098,7 +940,6 @@ summary:focus-visible,
 .docs-kit-fold-button:focus-visible {
   outline-offset: -2px;
 }
-/* The search field sits in a box that is already its own focus indicator. */
 [role='dialog'] input:focus-visible {
   outline: none;
 }

@@ -11,7 +11,7 @@ vi.mock('posthog-js', () => {
   return { default: posthog };
 });
 
-// The component keeps "started" in module state, so each case takes a fresh copy.
+// `started` is module state, so each case takes a fresh copy.
 async function mount(props: { site: string; posthogKey?: string }) {
   const { Analytics } = await import('./analytics');
   const container = document.createElement('div');
@@ -20,7 +20,6 @@ async function mount(props: { site: string; posthogKey?: string }) {
   await act(async () => {
     root.render(createElement(Analytics, props));
   });
-  // The SDK arrives by a dynamic import, after the first render.
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
@@ -60,7 +59,7 @@ describe('Analytics', () => {
     expect(posthog.init.mock.calls[0][1]).toMatchObject({ cookieless_mode: 'always', persistence: 'memory' });
     expect(posthog.register).toHaveBeenCalledWith({ site: 'docs' });
     expect(first.container.innerHTML).toBe('');
-    // A second mount, as React's development double effect does, starts nothing more.
+    // React's development double effect.
     const second = await mount({ site: 'docs', posthogKey: 'phc_test' });
     expect(posthog.init).toHaveBeenCalledTimes(1);
     await first.unmount();

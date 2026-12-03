@@ -17,17 +17,10 @@ export interface IndexOptions {
 }
 
 /**
- * The two indexes of the docs, read from the page tree so they have the same
- * tabs, groups and order as the sidebar. Each tab is an H2, each sidebar group
- * an H3, and each page a Markdown link. The site writes the lines above the
- * list, since they say what the site is.
+ * The two indexes of the docs, read from the page tree in the sidebar's order, with the lines above the list written by the site.
  *
- * - `docsMap(header)` is `/docs-map.md`: for agents that want one fetch with
- *   every page and its address. Every link goes to the HTML page.
- * - `llmsTxt(header)` is `/llms.txt` in the llmstxt.org shape. A page with
- *   Markdown links to its Markdown copy, as an absolute address. A generated
- *   page links to its HTML page, because its copy holds only a title and a
- *   description.
+ * - `docsMap(header)` is `/docs-map.md`: every page, each link to its HTML page.
+ * - `llmsTxt(header)` is `/llms.txt` in the llmstxt.org shape: a page with Markdown links to its copy, a generated page to its HTML page.
  */
 export function createIndexBuilders(options: IndexOptions) {
   const { source, siteUrl, slugsToMarkdownPath, hasMarkdown } = options;
@@ -46,9 +39,6 @@ export function createIndexBuilders(options: IndexOptions) {
       return `- [${title}](${link(node.url, page)})${description ? `: ${description}` : ''}`;
     };
 
-    // Pages under a heading. A folder with a landing page is that page with the
-    // folder's pages nested under it, and a folder without one is a label with its
-    // pages nested under it.
     const walk = (nodes: PageTree.Node[], out: string[], indent = '') => {
       for (const node of nodes) {
         if (node.type === 'page') out.push(indent + pageLine(node));

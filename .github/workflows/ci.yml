@@ -1,14 +1,7 @@
-# The kit is small, so one job type-checks, tests, builds and packs it. Two
-# sites build on it, which is why the pack check matters: it runs `pnpm pack`
-# and reads the tarball, so a file missing from the published package fails
-# here and not in a consumer's build.
-#
+# The pack check fails a file missing from the published package here, not in a consumer's build.
 # `Full CI` is the one required check, a roll-up of the jobs below.
-#
-# A run that Dependabot starts is held: every job a pull request can start is
-# skipped, so it uses no runner, and no `Full CI` is reported, so the required
-# check stays expected and blocks a merge. To opt a pull request in, start a run yourself with `gh pr ready --undo <n> && gh pr ready <n>`, or
-# push to its branch. Rerunning a held run keeps Dependabot as the actor.
+# A run that Dependabot starts is held: its jobs are skipped and no `Full CI` is reported, so the required check blocks the merge (`AGENTS.md` says how to start one).
+# Rerunning a held run keeps Dependabot as the actor.
 name: CI
 
 on:
@@ -21,12 +14,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # A push to `main` or a manual run gets a group of its own, so a later push
-  # never cancels the verdict on a commit; only a pull request's run is
-  # superseded. A draft and a ready pull request have groups of their own: a
-  # draft pushed and marked ready a moment later starts two runs, and in one
-  # group the later queued run cancels the other, which can leave `Full CI`
-  # unreported.
+  # Only a pull request's run is superseded. A draft and a ready pull request have groups of their own: a draft marked ready
+  # a moment after a push starts two runs, and in one group the later queued run cancels the other, which can leave `Full CI` unreported.
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'pull_request' && format('{0}-{1}', github.ref, github.event.pull_request.draft && 'draft' || 'ready') || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -42,6 +31,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # check-comments diffs the pull request against its base.
+          fetch-depth: 0
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
@@ -51,6 +42,12 @@ jobs:
           node-version: 22
           cache: pnpm
 
+      - if: ${{ github.event_name == 'pull_request' }}
+        run: node scripts/check-comments.mjs
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+      - run: node --test scripts/check-comments.test.mjs
       - run: pnpm install --frozen-lockfile
       - run: pnpm types:check
       - run: pnpm test
@@ -58,12 +55,8 @@ jobs:
       - run: pnpm build
       - run: pnpm pack:check
 
-  # The one required check. A skipped job satisfies a required check, so this
-  # job turns the result of the others into one verdict. On a draft it is named
-  # `Draft CI`, so the required `Full CI` stays expected, which blocks a merge,
-  # until the run that marking the pull request ready starts has finished. It
-  # runs after a failed job and fails then; a cancelled run skips it, and a
-  # skipped job never reports as `Full CI`, so a cancel cannot leave it green.
+  # A skipped job satisfies a required check, so this turns the others' results into one verdict. On a draft it is named `Draft CI`,
+  # so `Full CI` stays expected until the run that marking ready starts has finished. A cancelled run skips it, and a skipped job never reports as `Full CI`.
   gate:
     name: ${{ github.event_name == 'pull_request' && github.actor == 'dependabot[bot]' && 'Held CI' || (github.event.pull_request.draft && 'Draft CI' || 'Full CI') }}
     needs: [build]

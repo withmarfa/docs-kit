@@ -3,11 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 
-/* A `.prose` rule that reaches into the body must leave a `not-prose` box alone,
-   as the typography plugin's own rules do: a site draws a table, a list or a
-   heading of its own there. Selectors are matched on the line that opens the rule.
-   The container itself and its first and last child are left out: those rules only
-   take the outer margin off the body's edges, whatever sits there. */
+/* A `.prose` rule that reaches into the body must leave a `not-prose` box alone, as the typography plugin's own rules do. Selectors are matched on the line that opens the rule. */
 describe('styles.css', () => {
   const selectors = [...css.matchAll(/^[ \t]*(\.prose [^{;}\n]*)\{/gm)]
     .map((m) => m[1]!.trim())
@@ -28,7 +24,6 @@ describe('styles.css', () => {
     expect(tables.every((selector) => selector.includes('not-prose'))).toBe(true);
   });
 
-  /* The declarations of every rule that opens with exactly this selector. */
   const rule = (selector: string) =>
     [...css.matchAll(/^([^\n{}]*?)\s*\{([^{}]*)\}/gm)]
       .filter((m) => m[1]!.trim() === selector)
@@ -89,8 +84,7 @@ describe('styles.css', () => {
 
   it('wraps code below 1024px with a hanging indent that adds to the block padding', () => {
     const wrap = css.match(/@media \(max-width: 63\.9375rem\) \{([\s\S]*?)\n\}/)?.[1] ?? '';
-    // Fumadocs sets a line's padding under a three-class selector, so the rule
-    // repeats `.shiki` to out-rank it; a single class leaves the first line on the border.
+    // Fumadocs sets a line's padding under a three-class selector, so the rule repeats `.shiki` to out-rank it.
     expect(wrap).toContain('figure.shiki.shiki pre .line');
     expect(wrap).toContain('padding-inline-start: calc(var(--padding-left) + 2ch)');
     expect(wrap).toContain('text-indent: -2ch');

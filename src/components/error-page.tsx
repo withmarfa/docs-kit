@@ -1,10 +1,5 @@
 /**
- * What a reader sees when a route throws.
- *
- * Without an `errorComponent` configured, TanStack Router renders its own,
- * which prints the thrown message verbatim under a "Something went wrong!"
- * heading. That can publish an internal name on a public page, which is neither
- * useful to a reader nor ours to hand out.
+ * What a reader sees when a route throws. Without an `errorComponent`, TanStack Router prints the thrown message verbatim, which can publish an internal name.
  */
 export function ErrorPage({
   title = 'Something went wrong',
@@ -29,12 +24,7 @@ export function ErrorPage({
       </h1>
       <p className="mt-3 max-w-md text-[0.9375rem] leading-relaxed text-fd-muted-foreground">{message}</p>
       <div className="mt-6 flex flex-wrap justify-center gap-2">
-        {/*
-          Real navigations rather than a reload handler. This component renders
-          inside a boundary that may itself have failed to hydrate, and an
-          anchor works with no JavaScript running at all. The primary action
-          comes first, and both are the size of a site's main buttons.
-        */}
+        {/* Anchors, not a reload handler: this renders inside a boundary that may have failed to hydrate. */}
         <a
           href={primaryHref}
           className="inline-flex h-10 items-center rounded-lg bg-fd-primary px-4 text-sm font-medium text-fd-primary-foreground transition-opacity duration-150 hover:opacity-85"

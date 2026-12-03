@@ -1,13 +1,6 @@
-# Publishes a version. Push a tag `v<version>` that matches `package.json`:
-# the workflow builds the package, attaches the tarball to a GitHub release,
-# and publishes it to npm.
-#
-# The GitHub release comes first and is the install source until npm has the
-# package: a site depends on the release's tarball URL. npm publishes with
-# trusted publishing (OIDC), so no token is stored. The first version of a
-# package cannot be published that way, because trusted publishing is set up
-# on a package that exists, so the first version is published by hand and the
-# `publish` job skips a version npm already has.
+# Push a tag `v<version>` that matches `package.json`.
+# The GitHub release comes first and is a site's install source until npm has the package. Trusted publishing is set up on an existing package,
+# so a package's first version is published by hand, and the `publish` job skips a version npm already has.
 name: Release
 
 on:
@@ -68,7 +61,6 @@ jobs:
           path: ${{ runner.temp }}/pack/*.tgz
           if-no-files-found: error
 
-      # A version with a hyphen (`0.0.1-alpha.0`) is a prerelease.
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -112,7 +104,6 @@ jobs:
             echo "@withmarfa/docs-kit@${VERSION} is already on npm, so there is nothing to publish."
             exit 0
           fi
-          # A prerelease takes `latest` while npm has no stable version, so
           # `latest` never points at an older prerelease.
           current="$(npm view @withmarfa/docs-kit dist-tags.latest 2>/dev/null || true)"
           case "${VERSION}" in

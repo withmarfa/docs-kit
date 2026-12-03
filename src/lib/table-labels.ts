@@ -1,22 +1,8 @@
 /**
- * A rehype plugin that names each table cell's column on the cell, as
- * `data-label`. On a phone a table stacks into one entry per row, its header
- * row hidden, and the stylesheet writes the label before a cell so the entry
- * still says what each value is. The first cell of a row is the entry's title
- * and is never labelled; every later cell is, in a two-column table too, where
- * the label is the only thing saying what the second cell is to the first.
- *
- * It also marks short inline code `data-short`, which the stylesheet keeps on
- * one line so a name such as `invalid-argument` does not split at its hyphen.
- * Longer code, such as a URL or a default value, is left to wrap. In a table,
- * where a column is narrow, long code also gets a `<wbr>` after each separator
- * (`_`, `-`, `.`, `/`) and before the capital of a camelCase word, so it breaks
- * at its own seams before it breaks inside a word. A `<wbr>` adds no character,
- * so copying the code gives its text unchanged.
- *
- * Stacking sets `display: block` on the table's parts, which drops their
- * table semantics in some browsers, so every part also gets its ARIA role and
- * a screen reader still hears a table with column headers.
+ * A rehype plugin that names each cell's column on the cell as `data-label`, for the phone layout that stacks a table into entries.
+ * The first cell of a row is the entry's title and is never labelled. Short inline code gets `data-short`, so a name such as `invalid-argument` does not split at its hyphen.
+ * In a table, long code gets a `<wbr>` at each separator and camelCase seam, which adds no character to a copy.
+ * Stacking drops table semantics in some browsers, so every part also gets its ARIA role.
  */
 
 export type HastNode = {
@@ -67,7 +53,6 @@ function giveRoles(table: HastNode): void {
   visit(table, false);
 }
 
-/** Marks each inline code element of at most `shortCodeLength` characters. */
 function markShortCode(tree: HastNode): void {
   const visit = (node: HastNode) => {
     for (const child of node.children ?? []) {
@@ -85,7 +70,6 @@ function markShortCode(tree: HastNode): void {
 const shortCodeLength = 24;
 const separators = '_-./';
 
-/** The offsets in `value` where a line may break: after a separator, before a camelCase capital. */
 function breakOffsets(value: string): number[] {
   const offsets: number[] = [];
   for (let i = 1; i < value.length; i++) {
@@ -118,7 +102,6 @@ function addBreaks(node: HastNode): void {
   node.children = children;
 }
 
-/** Adds break opportunities to each long inline code element in a table cell. */
 function breakCodeInCells(table: HastNode): void {
   const visit = (node: HastNode, inCell: boolean) => {
     for (const child of node.children ?? []) {
@@ -133,7 +116,6 @@ function breakCodeInCells(table: HastNode): void {
   visit(table, false);
 }
 
-/** Gives one table's parts their roles and labels its cells from its header row. */
 export function labelTable(table: HastNode): void {
   giveRoles(table);
   breakCodeInCells(table);

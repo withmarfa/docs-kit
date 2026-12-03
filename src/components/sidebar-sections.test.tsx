@@ -14,7 +14,6 @@ vi.mock('@tanstack/react-router', () => ({
   useRouterState: ({ select }: { select: (state: { location: { pathname: string } }) => unknown }) =>
     select({ location: { pathname } }),
 }));
-// Fumadocs's Sidebar draws the banner inside its header, beside the drawer's close button.
 vi.mock('fumadocs-ui/layouts/notebook/slots/sidebar', () => ({
   Sidebar: ({ banner }: { banner?: ReactNode }) => (
     <aside>

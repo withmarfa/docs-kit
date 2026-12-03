@@ -15,18 +15,13 @@ import type { SearchLink, SharedProps } from 'fumadocs-ui/contexts/search';
 import { useMemo } from 'react';
 
 export type SearchDialogProps = SharedProps & {
-  /** The pages the box lists before anything is typed, as Fumadocs's `links` option gives them: `[name, url]`. */
+  /** The pages listed before anything is typed, as `[name, url]`. */
   links?: SearchLink[];
   /** The search route. Defaults to `/api/search`. */
   api?: string;
 };
 
-/**
- * The search box, for `<RootProvider search={{ SearchDialog }}>`. It asks the
- * route that `createSearch` answers and shows what it gets on one line each:
- * the page's title, then at most three matches under it. Before anything is
- * typed it lists the pages in `links`, or says what to type.
- */
+/** The search box, for `<RootProvider search={{ SearchDialog }}>`. It asks the route that `createSearch` answers. */
 export function SearchDialog({ links = [], api, ...props }: SearchDialogProps) {
   const { search, setSearch, query } = useDocsSearch({ client: fetchClient({ api }) });
   const pages = useMemo(
@@ -34,8 +29,7 @@ export function SearchDialog({ links = [], api, ...props }: SearchDialogProps) {
     [links],
   );
   const typed = search.trim() !== '';
-  // While the first answer for a typed query is on its way, show nothing: an
-  // empty list would flash "No results found".
+  // Nothing while the first answer is on its way, or "No results found" would flash.
   const items = query.data !== 'empty' ? query.data : typed ? null : pages;
 
   return (
@@ -45,7 +39,6 @@ export function SearchDialog({ links = [], api, ...props }: SearchDialogProps) {
         <SearchDialogHeader>
           <SearchDialogIcon />
           <SearchDialogInput />
-          {/* A phone has no Escape key, so there the chip is a plain word. "Close" is part of the button's name, "Close search". */}
           <SearchDialogClose className="max-md:border-transparent max-md:bg-transparent max-md:font-sans max-md:text-sm max-md:text-fd-foreground">
             <span className="max-md:hidden">ESC</span>
             <span className="md:hidden">Close</span>

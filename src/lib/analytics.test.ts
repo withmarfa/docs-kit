@@ -2,21 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { posthogOptions, siteProperties } from './analytics';
 import type { PostHog } from 'posthog-js';
 
-/**
- * These assertions exist to hold decisions, not to prove the object literal
- * was typed correctly.
- *
- * Every product turned off below is off because PostHog's free allowances are
- * per organization, so every site draws on the same pool the rest of the
- * organization depends on. Turning one back on is a real decision with a cost, and
- * this is what makes it a deliberate one rather than a default that drifted.
- */
+// These hold decisions: turning a product back on has a cost against PostHog's shared free allowance, and this makes it deliberate.
 describe('what a site captures', () => {
   const options = posthogOptions();
 
   it('sends to the EU, where the project lives', () => {
-    // A US host with an EU key fails to authenticate outright, so this is not
-    // a preference — the wrong value captures nothing at all.
+    // A US host with an EU key fails to authenticate, so the wrong value captures nothing.
     expect(options.api_host).toBe('https://eu.i.posthog.com');
     expect(options.ui_host).toBe('https://eu.posthog.com');
   });
@@ -26,15 +17,13 @@ describe('what a site captures', () => {
   });
 
   it('captures page views across client-side navigation', () => {
-    // A site routes in the browser after the first load, so plain `true`
-    // would count only the landing.
+    // Plain `true` would count only the landing.
     expect(options.capture_pageview).toBe('history_change');
     expect(options.capture_pageleave).toBe(true);
   });
 
   it('captures unhandled errors but not the console', () => {
-    // Unset would not mean off. It would defer to a project setting, putting
-    // the decision somewhere no reader of the site can see it.
+    // Unset would defer to a project setting.
     expect(options.capture_exceptions).toEqual({
       capture_unhandled_errors: true,
       capture_unhandled_rejections: true,
@@ -56,8 +45,7 @@ describe('what a site captures', () => {
   it('stores nothing in the browser, so no site needs a consent banner', () => {
     expect(options.cookieless_mode).toBe('always');
     expect(options.persistence).toBe('memory');
-    // `never` rather than the `identified_only` default: under cookieless
-    // mode that default still creates person profiles, via an initial `$set`.
+    // Under cookieless mode the `identified_only` default still creates person profiles, via an initial `$set`.
     expect(options.person_profiles).toBe('never');
   });
 });
@@ -69,16 +57,7 @@ describe('telling sites apart', () => {
   });
 });
 
-/**
- * The SDK is fetched after hydration, so an error bad enough to break the
- * first render happens before there is anything to report it with. These hold
- * the queue that closes that window — the case found by actually breaking the
- * status page, where the store failed and the error page rendered seconds
- * before the loader resolved.
- *
- * The queue and the client are module state, so each case takes a fresh copy
- * of the module rather than inheriting whatever the last one left behind.
- */
+// The queue and the client are module state, so each case takes a fresh copy of the module.
 describe('errors raised before the SDK has loaded', () => {
   function stub() {
     const captured: unknown[] = [];
@@ -86,10 +65,7 @@ describe('errors raised before the SDK has loaded', () => {
     return { client, captured };
   }
 
-  // The queue is deliberately skipped on the server, and these tests run in
-  // Vitest's node environment, where there is no `window`. Standing one up is
-  // cheaper and more honest than pulling a DOM runtime in for four cases —
-  // this is the exact global the code branches on.
+  // The queue is skipped on the server, and Vitest's node environment has no `window`, so one is stood up here.
   beforeEach(() => {
     vi.resetModules();
     vi.stubGlobal('window', {});

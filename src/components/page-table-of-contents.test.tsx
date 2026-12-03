@@ -9,8 +9,7 @@ declare global {
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-// Fumadocs lists every heading in view, in document order. TOCItem renders the
-// link and sets `data-active` itself; the kit's own value must win.
+// TOCItem sets `data-active` itself; the kit's own value must win.
 let visible: string[] = [];
 const items = [
   { url: '#install', title: 'Install', depth: 2 },

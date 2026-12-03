@@ -2,20 +2,10 @@ import Link from 'fumadocs-core/link';
 import { useRouterState } from '@tanstack/react-router';
 import { cn } from '../lib/cn';
 
-/**
- * A top-level section of a site, drawn as a pill in the top bar. `href` is the
- * first page in the section's sidebar. The notebook layout's own tabs are not
- * drawn, since the header slot replaces them, but they still scope the sidebar
- * by URL; these pills are the visible switcher.
- */
+/** A top-level section of a site, drawn as a pill in the top bar. `href` is the first page in its sidebar. */
 export type Section = { label: string; href: string; matches: (pathname: string) => boolean };
 
-/**
- * A section as a site writes it. A section with a `prefix` holds the pages
- * whose path is that prefix or sits under it. One with no `prefix` is the
- * root's: it holds every page no other section claims, so a page at the top
- * of the site needs no prefix of its own.
- */
+/** A section as a site writes it. One with no `prefix` is the root's: it holds every page no other section claims. */
 export type SectionSpec = { label: string; href: string; prefix?: string };
 
 function isUnder(pathname: string, prefix: string) {
@@ -34,10 +24,7 @@ export function createSections(specs: SectionSpec[]): Section[] {
   }));
 }
 
-/**
- * The label of the section that holds a path, or `undefined` when none does: a
- * landing page or a 404 sits outside every section, and none shows as current.
- */
+/** The label of the section that holds a path, or `undefined` for a landing page or a 404. */
 export function sectionFor(sections: Section[], pathname: string): string | undefined {
   return sections.find((section) => section.matches(pathname))?.label;
 }
@@ -65,12 +52,7 @@ export function SectionNav({ sections }: { sections: Section[] }) {
   );
 }
 
-/**
- * The sections as a column of large rows, for a phone menu or a drawer. It
- * marks the current one with `aria-current` and a darker, heavier label and no
- * fill: the drawer's current page keeps the filled row, so the two are not
- * both "selected" in one look.
- */
+// No fill on the current row: the drawer's current page keeps the filled row, so the two do not both look selected.
 export function SectionList({ sections, className }: { sections: Section[]; className?: string }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const current = sectionFor(sections, pathname);

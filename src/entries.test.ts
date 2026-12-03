@@ -5,11 +5,8 @@ import path from 'node:path';
 import { build } from 'tsdown';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-// A client entry runs in the browser, where Vite's dev server loads each
-// module as written. `fumadocs-core/mdx-plugins` reaches `node:url` through
-// remark-image, so one import of it, or of a Node module, in what the browser
-// loads stops the page from hydrating. The build is read, not the source, so a
-// shared chunk that carries the import counts too.
+// Vite's dev server loads each module as written, and `fumadocs-core/mdx-plugins` reaches `node:url` through remark-image,
+// so one such import in what the browser loads stops hydration. The build is read, not the source, so a shared chunk counts.
 const CLIENT_ENTRIES = ['index', 'mdx'];
 
 const NODE = new Set(builtinModules.flatMap((name) => [name, `node:${name}`]));
@@ -25,7 +22,6 @@ beforeAll(async () => {
 
 afterAll(() => rmSync(out, { recursive: true, force: true }));
 
-/** Every module specifier a built file imports, written `from "x"`, `import "x"` or `import("x")`. */
 function importsOf(file: string): string[] {
   const code = readFileSync(file, 'utf8')
     .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -35,7 +31,6 @@ function importsOf(file: string): string[] {
   );
 }
 
-/** What an entry loads: its own files, followed through relative imports, and every package they import. */
 function graph(entry: string): { files: string[]; packages: string[] } {
   const files: string[] = [];
   const packages = new Set<string>();

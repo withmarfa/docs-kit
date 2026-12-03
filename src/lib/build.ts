@@ -2,20 +2,8 @@ import { execSync } from 'node:child_process';
 import { trimTrailingSlashes } from './canonical';
 
 /**
- * The commit a bundle was built from, so that "is this change live?" is a
- * fetch rather than a reading of the prose.
- *
- * The publish workflow sets `env` to the same expression it checks out, so the
- * stamp cannot disagree with what was deployed. Deliberately not `GITHUB_SHA`:
- * on a `workflow_run` event that is the default branch head rather than the
- * commit the triggering run passed on, so a re-run of an older run would have
- * deployed old content while stamping current main.
- *
- * The dirty suffix is the other half. A hand-deploy from a modified tree would
- * otherwise stamp a commit whose tree does not contain the code being served.
- *
- * Without git there is no answer: `unknown` never compares equal to a real
- * commit, so a checker reports a problem rather than being quietly satisfied.
+ * The commit a bundle was built from, read from the variable `env` names, with a dirty suffix for a modified tree. Without git it is `unknown`, which never equals a real commit.
+ * The publish workflow sets `env` to the expression it checks out, not `GITHUB_SHA`: on a `workflow_run` event that is the default branch head, so a re-run of an older run would stamp current main on old content.
  */
 export function buildCommit({ env = 'BUILD_COMMIT' }: { env?: string } = {}): string {
   const set = process.env[env];
@@ -30,15 +18,8 @@ export function buildCommit({ env = 'BUILD_COMMIT' }: { env?: string } = {}): st
 }
 
 /**
- * The PostHog project key a bundle was built with, read from the environment
- * variable `env` names. A PostHog project key is write-only and ships inside the
- * browser bundle of every site that uses one, so hiding it would be theater;
- * what matters is that it is not committed.
- *
- * **An empty key is a working state, not a fault.** A site is meant to be cloned
- * and built by people who are not its owners, and a hardcoded key would put
- * their traffic in the owners' project. With none, the `Analytics` component
- * returns before it loads anything.
+ * The PostHog project key a bundle was built with, read from the variable `env` names. It is write-only and ships in the browser bundle, so the point is not to commit it.
+ * An empty key is a working state: a clone built by someone else must not report to the owners' project, and `Analytics` loads nothing.
  */
 export function posthogKey({ env = 'POSTHOG_KEY' }: { env?: string } = {}): string {
   return process.env[env] ?? '';
@@ -51,12 +32,7 @@ export interface BuildDefinesOptions {
   posthogKeyEnv?: string;
 }
 
-/**
- * The `define` of a site's Vite config: the commit, the build time and the
- * PostHog key, as the constants `__BUILD_COMMIT__`, `__BUILD_TIME__` and
- * `__POSTHOG_KEY__`. A `define` does not carry from one Vite config to another,
- * so a site with two build targets calls this in both.
- */
+/** The `define` of a site's Vite config: `__BUILD_COMMIT__`, `__BUILD_TIME__` and `__POSTHOG_KEY__`. A `define` does not carry between Vite configs, so a site with two build targets calls this in both. */
 export function buildDefines(options: BuildDefinesOptions = {}): Record<string, string> {
   return {
     __BUILD_COMMIT__: JSON.stringify(buildCommit({ env: options.commitEnv })),
@@ -75,15 +51,8 @@ export interface PrerenderFilterOptions {
 }
 
 /**
- * The `prerender.filter` of TanStack Start for a site whose Worker answers some
- * addresses itself. Prerender crawls links, so a docs page that links to one of
- * them would otherwise freeze it into the asset store, where it answers from a
- * file and ignores its query.
- *
- * Crawled links arrive as the href was written rather than normalized, so
- * `./version.json`, `../api/search` and `/api/docs/topics/?x=1` all have to miss
- * an exact-string comparison. The path is resolved against a dummy origin first,
- * which drops dot segments, the query and the fragment, and then compared.
+ * The `prerender.filter` of TanStack Start for a site whose Worker answers some addresses itself: prerender would otherwise freeze a linked one into the asset store, where it ignores its query.
+ * A crawled link arrives as written (`./version.json`, `/api/docs/topics/?x=1`), so the path is resolved against a dummy origin before it is compared.
  */
 export function prerenderFilter({ files = [], trees = [], paths = [] }: PrerenderFilterOptions = {}) {
   return (page: { path: string }): boolean => {

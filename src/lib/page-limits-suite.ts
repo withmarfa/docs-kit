@@ -31,9 +31,7 @@ function listPages(dir: string): string[] {
 }
 
 /**
- * The test a site runs over its own pages: every page is within its kind, the
- * limits file holds only keys the check knows, and no MDX markup leaks into the
- * prose the check counts. Call it from a test file:
+ * The test a site runs over its own pages, called from a test file:
  *
  * ```ts
  * import * as vitest from 'vitest';

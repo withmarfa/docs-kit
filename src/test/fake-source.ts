@@ -14,7 +14,6 @@ export type FakePage = SearchPage & {
   };
 };
 
-/** A written page: it has Markdown of its own, and its text is searchable. */
 export function written(path: string, title: string, body: string, extra: Partial<FakePage['data']> = {}): FakePage {
   const slugs = path === 'index' ? [] : path.split('/');
   return {
@@ -31,7 +30,6 @@ export function written(path: string, title: string, body: string, extra: Partia
   };
 }
 
-/** A generated page: no Markdown of its own, only a title and a description. */
 export function generated(path: string, title: string, description: string): FakePage {
   const slugs = path.split('/');
   return {
@@ -45,7 +43,6 @@ export function generated(path: string, title: string, description: string): Fak
 
 const page = (name: string, url: string): PageTree.Item => ({ type: 'page', name, url });
 
-/** The tree the pages below sit in: three tabs, one with a separator and one with a group of generated pages. */
 export const tree = {
   name: 'Docs',
   children: [
@@ -76,7 +73,6 @@ export const pages: FakePage[] = [
   generated('reference/api/items/getItem', 'Get an item', 'Gets one item by its id.'),
 ];
 
-/** A source of the shape a Fumadocs `loader()` has, over the pages above or the ones given. */
 export function fakeSource(list: FakePage[] = pages): SearchSource {
   return {
     getPages: () => list,
