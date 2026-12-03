@@ -2,10 +2,7 @@ import Link from 'fumadocs-core/link';
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '../lib/cn';
 
-// Fumadocs' Cards and Card with the same props, drawn as quiet tiles: a
-// hairline border, a fill on hover instead of a shadow, and the title a step
-// above the description. Its own versions fix the title at 14px and give the
-// grid no margin, so the paragraph after it sat close against the cards.
+// Fumadocs' own Cards fix the title at 14px and give the grid no margin, so the paragraph after it sat close against the cards.
 
 export function Cards({ className, ...props }: ComponentProps<'div'>) {
   return (

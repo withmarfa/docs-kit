@@ -1,14 +1,8 @@
 import type { ReactNode } from 'react';
 
-// A span is a backtick, at least one character that is not a backtick, and the
-// closing backtick. A backtick with no partner stays in the text as it is.
 const CODE_SPAN = /`([^`]+)`/g;
 
-/**
- * Turns the inline code in a one-line Markdown description into `<code>` and
- * leaves every other character as text. React escapes the text, so nothing in
- * a description reaches the page as markup.
- */
+/** Turns the inline code in a one-line Markdown description into `<code>`. Every other character stays text, which React escapes. */
 export function renderInlineCode(text: string): ReactNode[] {
   const nodes: ReactNode[] = [];
   let end = 0;

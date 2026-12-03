@@ -70,7 +70,6 @@ describe('findPage', () => {
       { ...source.getPage(['quickstart'])!, url: '/same', slugs: ['same'] },
       { ...source.getPage(['quickstart'])!, url: '/a/b/same', slugs: ['a', 'b', 'same'] },
     ] as never);
-    // An exact path is not a single name, so the one-segment page is found by the exact lookup.
     expect(createSourceHelpers(nested).findPage(['same'])?.url).toBe('/same');
   });
 });

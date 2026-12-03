@@ -1,41 +1,5 @@
 /**
- * The rules that hold every page to its kind (STYLE.md, "Page types"): what a
- * word is, how a page is measured, how its kind is known and what each kind may
- * hold. `page-limits.test.ts` runs these over the real pages and over bad
- * samples. The numbers live in `page-limits.json`.
- *
- * How a page is measured:
- * - A word is a run of characters between spaces or table pipes that holds at
- *   least one letter or digit. A link counts as its text. Markup that holds no
- *   letter or digit (`#`, `-`, `|`, `---`) is not a word.
- * - Prose is what a reader reads: paragraphs, headings (ATX, indented up to
- *   three spaces, and setext), lists, hand-written tables, inline code, and
- *   the text a component shows in an attribute (`title`, `description`, `items`
- *   and every other attribute but the technical ones in `NOT_PROSE`, and a
- *   fence's `title`, `note` and `tab` labels). It leaves out the frontmatter, fenced code
- *   blocks, the rest of the MDX markup, comments, images, link addresses, and
- *   every `<include>`. An include may show only a file from `src/generated/`,
- *   so a generated table never counts and no other text can slip past the
- *   count; `checkPages` fails any other include.
- * - A code block is one fence. A `Terminal` is one block, and so are
- *   consecutive fences that carry a `tab` (code tabs).
- * - A Terminal's length is the lines of its command and its sample output
- *   together. A fence's length is its lines. A text fence is one with no
- *   language or a prose one (`text`, `md` and the like), which holds prose
- *   in disguise, so it has a lower cap than other code.
- * - An entry is an H2 or an H3 and everything under it up to the next H1, H2 or
- *   H3: an H4 or deeper heading, and what is under it, belongs to the entry above.
- *
- * How a page's kind is known, in this order:
- * 1. A file whose name starts with `fix-` is a fix page.
- * 2. Otherwise `kind` in the frontmatter, which must be a kind in the JSON.
- * 3. Otherwise the page's own entry under `pages`, then the entry of the
- *    longest folder that holds it. An entry with a `limit` and no kind is a
- *    reference page.
- * A page that none of these names fails, and so does one that two say
- * differently. However it is named, the kind must be one the page's entry
- * lists (`kind` and `kinds`; a `limit` with no kind allows `reference`), so a
- * page cannot choose a kind with a bigger budget than its place allows.
+ * The rules that hold every page to its kind (STYLE.md, "Page types"). The numbers live in `page-limits.json`.
  */
 
 import path from 'node:path';
@@ -93,7 +57,6 @@ export interface Limits {
   pages: Record<string, Entry>;
 }
 
-/** The keys `page-limits.json` may hold. A key absent here fails the check, so a removed list cannot return. */
 function limitKeys<const T extends readonly (keyof Limits)[]>(
   keys: Exclude<keyof Limits, T[number]> extends never ? T : never,
 ): ReadonlySet<string> {
@@ -123,7 +86,6 @@ export const MEASURES: Measure[] = [
   'textFenceLines',
 ];
 
-/** What a measure counts, as a message says it, and what to do when a page is over. */
 const RULES: Record<Measure, { what: string; fix: string }> = {
   words: { what: 'prose words', fix: 'Cut it, move detail to the reference or another page, or split the page.' },
   codeBlocks: { what: 'code blocks', fix: 'Show only the code each step adds, or move the rest to the reference.' },
@@ -163,41 +125,30 @@ export function splitPage(text: string): { fields: Record<string, unknown>; body
     const data: unknown = parseYaml(match[1]);
     if (data && typeof data === 'object') fields = data as Record<string, unknown>;
   } catch {
-    // The content lint names the page.
+    fields = {};
   }
   return { fields, body: text.slice(match[0].length) };
 }
 
-// An attribute value is a quoted string or one `{...}` expression with one level inside.
 const ATTRIBUTES = String.raw`(?:\s+[\w:.-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\}))?)*`;
 const TAG = new RegExp(String.raw`</?[A-Za-z][\w.:-]*${ATTRIBUTES}\s*/?>`, 'g');
 const ATTRIBUTE = /(?<![\w:.-])([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{((?:[^{}]|\{[^{}]*\})*)\})/g;
 const STRING_LITERAL = /"([^"]*)"|'([^']*)'|`([^`]*)`/g;
 
-/**
- * Attributes that hold no text a reader reads: addresses, identifiers, flags
- * and handlers. Every other attribute is prose, so a component cannot carry
- * words in one that the count does not see.
- */
+/** Attributes that hold no text a reader reads. Every other attribute is prose, so no words hide in one. */
 const NOT_PROSE = new Set([
   'href', 'src', 'id', 'key', 'ref', 'type', 'value', 'cwd', 'lang', 'icon', 'target', 'rel', 'as', 'to',
   'class', 'classname', 'style', 'role', 'tab-group', 'paged',
 ]);
 
-/** A fence's language, which is empty when the info string starts with an attribute or holds nothing. */
 const LANGUAGE = /^([^\s=]+)(?:\s|$)/;
-/** Languages whose blocks hold prose, with those that name none. */
 const TEXT_LANGUAGES = new Set(['text', 'txt', 'plain', 'plaintext', 'md', 'markdown', 'mdx', 'none']);
 
-/** Marks where a fence stood in the prose, so each one is found in its section. */
 const FENCE_MARK = '\u0001';
-/** Starts a run of words that came from an attribute, so it can never read as a heading. */
+// Starts a run of words from an attribute, so it can never read as a heading.
 const ATTRIBUTE_MARK = '\u0002';
 
-/**
- * The next place a character stands at or after a position, or -1. It keeps its
- * last answer, so a scan that only moves forward reads each character once.
- */
+/** Keeps its last answer, so a scan that only moves forward reads each character once. */
 function forwardFinder(text: string, char: string): (from: number) => number {
   let found = -2;
   let searchedFrom = 0;
@@ -209,12 +160,9 @@ function forwardFinder(text: string, char: string): (from: number) => number {
   };
 }
 
-/**
- * Prose with each image dropped, or each link cut to its text. A scan, since a
- * pattern for a link can run slowly on a long run of unclosed brackets. Images
- * go first, in their own pass, so an image inside a link's text never closes
- * the link.
- */
+// A scan, not a pattern: a pattern runs slowly on a long run of unclosed brackets.
+// Images go in their own first pass, so an image inside a link's text never closes the link.
+
 function cutBrackets(text: string, images: boolean): string {
   const closeBracket = forwardFinder(text, ']');
   const closeParen = forwardFinder(text, ')');
@@ -240,11 +188,8 @@ function cutBrackets(text: string, images: boolean): string {
   return out;
 }
 
-/**
- * The text with each comment, `{/* ... *\/}` or `<!-- ... -->`, replaced. A
- * scan, since a pattern for a comment can run slowly on many openers with no
- * closer.
- */
+// A scan, not a pattern: a pattern runs slowly on many openers with no closer.
+
 function replaceComments(text: string, replacement: (comment: string) => string): string {
   const kinds = [
     { open: '{/*', close: '*/}', next: -2 },
@@ -266,7 +211,6 @@ function replaceComments(text: string, replacement: (comment: string) => string)
     if (start === -1) break;
     const end = text.indexOf(kind.close, start + kind.open.length);
     if (end === -1) {
-      // No closer after this opener means none after a later one, so the kind is done.
       kind.next = -1;
       continue;
     }
@@ -277,12 +221,8 @@ function replaceComments(text: string, replacement: (comment: string) => string)
   return out + text.slice(index);
 }
 
-/**
- * The text with each inline code span, a run of backticks to the next run of
- * the same length, passed to `inCode`, and the text between spans passed to
- * `outside`. A run with no match is plain text. One pass over the runs, since a
- * pattern for a span can run slowly on many backticks with no closer.
- */
+// One pass over the backtick runs, not a pattern: a pattern runs slowly on many backticks with no closer.
+
 function mapCodeSpans(text: string, outside: (text: string) => string, inCode: (span: string) => string): string {
   const runs: { start: number; length: number }[] = [];
   for (let index = 0; index < text.length; index++) {
@@ -309,11 +249,8 @@ function mapCodeSpans(text: string, outside: (text: string) => string, inCode: (
   return out + outside(text.slice(index));
 }
 
-/**
- * Each `<include>` tag, self-closing or with its file between an opening and a
- * closing tag, as its text and place. A scan, since a pattern for it can run
- * slowly on many openers with no closer.
- */
+// A scan, not a pattern: a pattern runs slowly on many openers with no closer.
+
 function findIncludes(text: string): { start: number; end: number; tag: string }[] {
   const found: { start: number; end: number; tag: string }[] = [];
   let closerAfter = -2;
@@ -337,7 +274,6 @@ function findIncludes(text: string): { start: number; end: number; tag: string }
   }
 }
 
-/** The text without its `<include>` tags. */
 function withoutIncludes(text: string): string {
   let out = '';
   let index = 0;
@@ -355,7 +291,6 @@ export function wordsOf(text: string): number {
     .filter((token) => /[\p{L}\p{N}]/u.test(token)).length;
 }
 
-/** The text a tag shows in its attributes: each string value, from a quoted string or inside an expression. */
 function attributeText(tag: string, only?: ReadonlySet<string>): string {
   const values: string[] = [];
   const rest = tag.replace(/^<\/?[A-Za-z][\w.:-]*/, '');
@@ -372,7 +307,6 @@ function attributeText(tag: string, only?: ReadonlySet<string>): string {
     .join(' ');
 }
 
-/** Text without MDX markup, which keeps the words in a tag's attributes and the fence marks. A tag inside inline code is code, so it stays. */
 function stripMarkup(text: string): string {
   const bare = withoutIncludes(replaceComments(text, (comment) => FENCE_MARK.repeat(comment.split(FENCE_MARK).length - 1)));
   const marked = mapCodeSpans(bare, (piece) => piece.replace(/<\/?[A-Za-z]/g, '\u0000$&'), (span) => span);
@@ -387,19 +321,13 @@ function stripMarkup(text: string): string {
 interface Fence {
   info: string;
   lines: number;
-  /** Whether it holds prose in disguise: no language, or `text`, `md` and the like. */
   textual: boolean;
-  /** The number of the `Terminal` it is in, if any, and its place in it. */
   terminal?: { id: number; index: number };
-  /** Whether prose stands between it and the fence before it. */
   afterProse: boolean;
 }
 
-/**
- * The prose of a body with its code blocks left out, and the code blocks. A
- * line holding only `FENCE_MARK` stands where each fence was, in order, and a
- * fence's `title` and `note` stay as prose.
- */
+// A line holding only `FENCE_MARK` stands where each fence was, in order.
+
 function scan(body: string): { prose: string; fences: Fence[] } {
   const prose: string[] = [];
   const fences: Fence[] = [];
@@ -450,10 +378,8 @@ export function proseText(body: string): string {
 
 const ATX_HEADING = /^ {0,3}(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/;
 const SETEXT_UNDERLINE = /^ {0,3}(=+|-+)[ \t]*$/;
-/** A line that cannot be the text of a setext heading: a list item, a quote, a table row, code or a heading. */
 const NOT_HEADING_TEXT = /^(?: {4}|\t)|^ {0,3}(?:[-*+]|\d+[.)])(?:[ \t]|$)|^ {0,3}[>|]|^ {0,3}#{1,6}(?:[ \t]|$)/;
 
-/** Lines with each setext heading written as an ATX heading, so one pattern finds every heading. */
 function atxHeadings(lines: string[]): string[] {
   const out: string[] = [];
   let start = -1;
@@ -509,7 +435,6 @@ export function measure(body: string): Measured {
   }
   const entries = sections.map((section) => ({ heading: section.heading, words: wordsOf(section.lines.join('\n')) }));
 
-  // Code blocks: a Terminal is one, and consecutive fences with a `tab` are one.
   let codeBlocks = 0;
   let previousTab = false;
   const inEntry = new Map<Section | undefined, number>();
@@ -581,7 +506,6 @@ export function jobProblem(job: unknown, maxWords: number): string | undefined {
   return undefined;
 }
 
-/** The kinds a page's entry lets it be: its own `kind`, the ones it lists, and `reference` for a limit with no kind. */
 function allowedKinds(entry: Entry | undefined): string[] {
   if (!entry) return [];
   const kinds = [...(entry.kind ? [entry.kind] : []), ...(entry.kinds ?? [])];
@@ -589,7 +513,10 @@ function allowedKinds(entry: Entry | undefined): string[] {
   return [...new Set(kinds)];
 }
 
-/** A page's kind and caps, or a message when nothing says. */
+/**
+ * A page's kind and caps, or a message when nothing says. The kind is `fix` for a file named `fix-*`, else the frontmatter `kind`,
+ * else its entry in `pages`, else its longest folder's. Two sources that disagree fail, and so does a kind its entry does not list.
+ */
 export function kindFor(
   file: string,
   fields: Record<string, unknown>,
@@ -694,7 +621,6 @@ export function evaluate(file: string, text: string, limits: Limits): Evaluated 
   };
 }
 
-/** What is wrong with a frontmatter `title` or `description`, which a reader reads, or nothing. */
 function lineProblem(name: string, value: unknown, maxWords: number): string | undefined {
   if (typeof value !== 'string') return undefined;
   const words = wordsOf(value);

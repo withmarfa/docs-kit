@@ -12,14 +12,11 @@ import { FoldingCodeBlock, Terminal } from './code';
 import { CodeBlockTabs } from './code-tabs';
 import { Step, Steps } from './steps';
 
-// Fumadocs draws a file tree with a control's corner; this gives it the
-// container corner and spacing that Cards, Callout and paged steps use.
 function Files({ className, ...props }: ComponentProps<typeof BaseFiles>) {
   return <BaseFiles className={cn('my-6 rounded-xl', className)} {...props} />;
 }
 
-// Fumadocs' table wrapper, named so the stylesheet can ask how wide the column
-// is, not the screen, when it decides to stack a table into entries.
+// Named so the stylesheet can ask how wide the column is, not the screen, when it stacks a table into entries.
 function Table(props: ComponentProps<'table'>) {
   return (
     <div className="docs-kit-table relative my-6 overflow-auto prose-no-margin">
@@ -29,8 +26,7 @@ function Table(props: ComponentProps<'table'>) {
 }
 
 /**
- * The components an MDX page can use without importing them. A site extends the
- * map with its own, which win over the kit's of the same name:
+ * The components an MDX page can use without importing them. A site's own win over the kit's of the same name:
  *
  * ```tsx
  * export const getMDXComponents = (components?: MDXComponents) =>

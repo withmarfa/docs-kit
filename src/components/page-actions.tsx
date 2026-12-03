@@ -3,15 +3,8 @@ import {
   ViewOptionsPopover,
 } from 'fumadocs-ui/layouts/notebook/page';
 
-// A single split-button. The main part, "Copy Markdown", copies the page's
-// Markdown; the attached chevron opens the same "open in…" / view-as-markdown
-// options the standalone "Open" button used to carry. Passing an empty string
-// as the popover's children strips its default "Open" label, leaving just the
-// chevron. The button keeps its own label, which Fumadocs swaps to "Copied
-// Markdown" inside a polite live region, so every width announces the result.
-// On a phone the label is clipped out of sight, not removed: the button is as
-// wide as its icon, the wide gap pushes the text past the clipped edge, and the
-// text stays for screen readers. The title attribute names the icon on hover.
+// An empty string as the popover's children strips its default "Open" label. On a phone the label is clipped out of sight,
+// not removed, so it stays for screen readers. Fumadocs swaps the label to "Copied Markdown" inside a polite live region.
 export function PageActions({
   markdownUrl,
   githubUrl,
@@ -20,10 +13,7 @@ export function PageActions({
   githubUrl?: string;
 }) {
   return (
-    // One outline control, the console's: a hairline border, the control
-    // radius and a 32px height. No `overflow-hidden` on the wrapper, which
-    // would clip the halves' focus rings, so each half rounds its own outer
-    // corners, a pixel inside the border.
+    // No `overflow-hidden`, which would clip the halves' focus rings, so each half rounds its own outer corners.
     <div className="inline-flex h-8 items-center rounded-md border bg-fd-card text-fd-foreground">
       <MarkdownCopyButton
         markdownUrl={markdownUrl}

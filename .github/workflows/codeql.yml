@@ -1,10 +1,6 @@
 name: CodeQL
 
-# A pull request or a push to `main` that changes only documentation or agent
-# instructions starts no run. CodeQL is not a required check, so a run that
-# never starts leaves no check pending. A draft pull request is analyzed once
-# it is marked ready for review, and on every push after that. A weekly run
-# analyzes the whole tree.
+# A change to only documentation or agent instructions starts no run, which is fine because CodeQL is not a required check. A draft is analyzed once marked ready.
 on:
   push:
     branches: [main]
@@ -34,9 +30,7 @@ on:
     - cron: "41 4 * * 1"
 
 concurrency:
-  # A draft and a ready pull request have groups of their own, so a draft's
-  # run, queued a moment after the ready one, never cancels it. A push to
-  # `main` gets a group of its own, so a later push never cancels its run.
+  # A draft and a ready pull request have groups of their own, so a draft's queued run never cancels the ready one. A push to `main` has its own too.
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'pull_request' && format('{0}-{1}', github.ref, github.event.pull_request.draft && 'draft' || 'ready') || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -46,8 +40,7 @@ permissions:
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
-    # Public repositories can scan without a paid Code Security license. A run
-    # that Dependabot starts on a pull request is held, as `ci.yml` says.
+    # Public repositories scan without a paid license. A run Dependabot starts is held, as `ci.yml` says.
     if: ${{ !(github.event_name == 'pull_request' && github.actor == 'dependabot[bot]') && github.event.repository.private == false && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 10

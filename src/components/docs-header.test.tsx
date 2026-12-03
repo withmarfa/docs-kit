@@ -8,9 +8,7 @@ declare global {
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-// The sidebar's state, trigger and drawer as Fumadocs draws them: the trigger
-// is a button named for the state, and the open drawer holds a close button of
-// its own that controls the same drawer, which the stylesheet hides.
+// The open drawer holds a close button of its own, which the stylesheet hides.
 let setOpen: (open: boolean) => void = () => {};
 let isOpen = false;
 vi.mock('fumadocs-ui/layouts/notebook', () => ({

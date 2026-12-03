@@ -1,10 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '../lib/cn';
 
-// A callout is a soft tinted panel: a bold title in the tint's dark color, the
-// body under it, no border, shadow or icon. The tint says what kind of note it
-// is and the title says what happens. The colors are the `--docs-kit-callout-*`
-// tokens in app.css, which other components reuse.
+// The colors are the `--docs-kit-callout-*` tokens, which other components reuse.
 
 type CalloutType = 'info' | 'warn' | 'warning' | 'error' | 'success' | 'tip' | 'idea';
 

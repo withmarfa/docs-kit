@@ -4,17 +4,11 @@ import { Search } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '../lib/cn';
 
-// The top bar every site shares: the site's name on the left, with an optional
-// logo before it and byline after it, an optional switcher in the middle, and one row of equal icon buttons on the
-// right.
 
-// One shape for every control in the bar: a 32px square with a 10px corner,
-// gray until hovered. Glyphs inside are 17px.
 export const iconButton =
   'inline-flex size-8 shrink-0 items-center justify-center rounded-md text-fd-muted-foreground transition-colors duration-150 hover:bg-fd-accent hover:text-fd-foreground [&_svg]:size-[17px]';
 
-// The two wordmarks are solid shapes, which read heavier than Lucide's
-// outlines at the same size, so npm is drawn two pixels smaller.
+// Solid shapes read heavier than Lucide's outlines, so npm is two pixels smaller.
 export function GitHubIcon() {
   return (
     <svg viewBox="0 0 16 16" fill="currentColor" className="size-[17px]!" aria-hidden>

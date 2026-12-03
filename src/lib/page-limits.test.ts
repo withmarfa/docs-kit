@@ -1,10 +1,5 @@
-/**
- * The rules that hold a page to its kind, run over bad samples: each rule has
- * a sample that breaks it, so a rule that stops firing fails a test instead of
- * passing every page. The suite a site runs over its own pages is
- * `definePageLimitsSuite` (`page-limits-suite.ts`), tried here over a small
- * content folder.
- */
+// Each rule has a sample that breaks it, so a rule that stops firing fails a test instead of passing every page.
+
 
 import * as vitestApi from 'vitest';
 import { describe, expect, it } from 'vitest';
@@ -118,7 +113,6 @@ describe('page limits: how a page is measured', () => {
   it('counts H2 headings outside code, and each H2 and H3 as an entry with the prose under it', () => {
     const measured = body('# Title\n\n## One\n\nFirst entry words.\n\n```md\n## Not a heading\n```\n\n### Two\n\nSecond.\n\n#### Deeper\n\nHidden from entries.\n\n## Three\n');
     expect(measured.h2).toBe(2);
-    // An H4 and what is under it belong to the entry above.
     expect(measured.entries).toEqual([
       { heading: 'One', words: 3 },
       { heading: 'Two', words: 5 },
@@ -190,7 +184,7 @@ describe('page limits: each rule fires on a bad sample', () => {
   const JOB = 'Someone learns one thing.';
   const page = (file: string, body: string, front = `job: ${JOB}`): Page => ({ file, text: `---\ntitle: T\n${front}\n---\n\n${body}\n` });
   const prose = (n: number) => Array.from({ length: n }, (_, i) => `w${i}`).join(' ');
-  /** Pages that keep each sample entry in use, so only the check under test fires. */
+  // Keep each sample entry in use, so only the check under test fires.
   const anchors = [
     page('a/long.mdx', 'x'),
     page('a/lookup.mdx', 'x'),
@@ -312,7 +306,6 @@ describe('page limits: each rule fires on a bad sample', () => {
     expect(message).toContain('a/p.mdx is a how-to page');
     expect(message).toContain('folder "a"');
     expect(message).toContain('allows only concept');
-    // A file named fix-* cannot take a fix page's bigger budget where fix is not listed.
     expect(decline('a/fix-p.mdx', '')[0]).toContain('a/fix-p.mdx is a fix page');
     expect(decline('b/p.mdx', 'kind: fix')).toEqual([]);
     expect(decline('b/p.mdx', 'kind: tutorial')).toEqual([]);
@@ -323,7 +316,6 @@ describe('page limits: each rule fires on a bad sample', () => {
     expect(decline('(home)/p.mdx', 'kind: tutorial')).toEqual([]);
     expect(decline('(home)/p.mdx', 'kind: fix')[0]).toContain('allows only concept, tutorial');
     expect(decline('z/p.mdx', 'kind: how-to')[0]).toContain('has no entry for the page or its folder');
-    // A page's own entry decides, and its folder's list does not widen it.
     const own = { ...limits.pages, 'b/own.mdx': { kind: 'how-to' } };
     expect(run([page('b/own.mdx', 'x', `kind: tutorial\njob: ${JOB}`)], { pages: own })[0]).toContain('Keep one');
   });
@@ -371,7 +363,7 @@ describe('page limits: each rule fires on a bad sample', () => {
   });
 
   it('fails an unknown top-level key, and pending put back is one', () => {
-    // The type names no such key. A file can still hold one, and the check reads the object.
+    // The type names no such key, but a file can still hold one.
     const putBack = run([], { pending: {} } as Partial<Limits>);
     expect(putBack).toEqual(['page-limits.json has "pending", an unknown top-level key. Remove it.']);
     expect(run([], { excused: true } as Partial<Limits>)).toEqual(['page-limits.json has "excused", an unknown top-level key. Remove it.']);

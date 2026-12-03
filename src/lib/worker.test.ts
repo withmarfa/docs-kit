@@ -10,9 +10,7 @@ const { getLLMText, markdownResponse } = pages;
 const page = source.getPage(['quickstart'])!;
 const landing = source.getPage([])!;
 
-// What the platform and the router answer for the pages, as far as this layer
-// can tell: the files hold each page at its address without a slash
-// (`html_handling` in `wrangler.jsonc`) and redirect the slash form.
+// Files hold each page without a slash and redirect the slash form (`html_handling` in `wrangler.jsonc`).
 const files = (request: Request) => {
   const { pathname } = new URL(request.url);
   if (pathname === '/') {
@@ -30,9 +28,7 @@ const files = (request: Request) => {
   return Promise.resolve(new Response('Not found', { status: 404 }));
 };
 
-// The router's own behavior that matters here: no HTML or wildcard in `Accept`
-// is a 406, an unknown address renders the HTML not-found
-// page, and a Worker route answers JSON whatever the header.
+// The router answers 406 to an `Accept` with no HTML or wildcard, renders the HTML not-found page for an unknown address, and answers a Worker route with JSON whatever the header.
 const seen: Request[] = [];
 const app: Next = (request) => {
   seen.push(request);
@@ -107,7 +103,6 @@ describe('a page address that prefers Markdown', () => {
   });
 
   it('answers what the .md address answers', async () => {
-    // The `.md` route answers through `markdownResponse` too.
     const copy = await markdownResponse(page);
     const res = await get('/quickstart', 'text/markdown');
     expect(res.headers.get('Content-Type')).toBe(copy.headers.get('Content-Type'));

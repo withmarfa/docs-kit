@@ -7,14 +7,6 @@ import { SectionList } from './section-nav';
 import { IconLink, iconButton } from './site-header';
 import { ThemeSwitch } from './theme-switch';
 
-// The menu for a page outside the notebook layout, which has no sidebar to
-// hold the sections. One button opens a panel under the bar: the sections as
-// large rows, and the icon links and the appearance control, which the bar
-// drops below 1024px and 768px, pinned to the bottom. The docs drawer is the
-// same panel, so a phone shows one menu whichever page it is on.
-//
-// A site with neither sections nor links has only the appearance control to
-// put away, and only below 768px, so its menu goes no wider than that.
 export function HomeMenu({ site }: { site: DocsHeaderSite }) {
   const [open, setOpen] = useState(false);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -26,9 +18,7 @@ export function HomeMenu({ site }: { site: DocsHeaderSite }) {
 
   useEffect(() => setOpen(false), [pathname]);
 
-  // Focus goes into the panel when it opens, and back to the button when it
-  // closes with focus still inside the panel or lost. A close that leaves
-  // focus somewhere else the person chose does not take it.
+  // A close that leaves focus somewhere the person chose does not take it back.
   const opened = useRef(false);
   useEffect(() => {
     if (open) {
@@ -63,8 +53,7 @@ export function HomeMenu({ site }: { site: DocsHeaderSite }) {
         {open ? <X strokeWidth={1.75} /> : <Menu strokeWidth={1.75} />}
       </button>
       {open ? (
-        // Absolute under the bar, not fixed: the header's backdrop blur makes it the containing block for fixed
-        // children, which would size the panel to the bar.
+        // Not fixed: the header's backdrop blur is the containing block for fixed children, which would size the panel to the bar.
         <div
           id={panelId}
           ref={panel}

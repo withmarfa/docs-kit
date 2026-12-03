@@ -10,7 +10,6 @@ import { unified, type Plugin } from 'unified';
 import { afterAll, describe, expect, it } from 'vitest';
 import { llmsCopy, type LlmsConfig } from './llms';
 
-/** The Markdown copy of an MDX page, as the build writes it. */
 async function copy(mdx: string, config?: LlmsConfig, before: Plugin[] = []): Promise<string> {
   const llms = llmsCopy(config);
   const processor = unified().use(remarkParse).use(remarkMdx).use(remarkGfm);
@@ -180,11 +179,8 @@ afterAll(async () => {
   await Promise.all(folders.map((folder) => rm(folder, { recursive: true, force: true })));
 });
 
-/**
- * The copy as the site's build makes it, in the order of Fumadocs's own loader:
- * the includes, the preset's plugins, the kit's, then the copy. `files` are
- * written next to the page, which is at `content/page.mdx` under the site's folder.
- */
+// In the order of Fumadocs's own loader: the includes, the preset's plugins, the kit's, then the copy.
+
 async function built(mdx: string, config?: LlmsConfig, files: Record<string, string> = {}): Promise<string> {
   const site = await mkdtemp(path.join(tmpdir(), 'docs-kit-llms-'));
   folders.push(site);
@@ -209,8 +205,7 @@ async function built(mdx: string, config?: LlmsConfig, files: Record<string, str
 }
 
 describe('through the Fumadocs preset', () => {
-  // A page that holds every rewrite the kit makes, a fenced block with a header,
-  // notation and a table. An update to fumadocs-core that drops one makes this fail.
+  // An update to fumadocs-core that drops one of the kit's rewrites makes this fail.
   const page = [
     '# Setup',
     '',
@@ -343,8 +338,6 @@ describe('through the Fumadocs preset', () => {
 });
 
 describe('a page that includes another file', () => {
-  // The way the docs site includes generated files: a table, a heading and a
-  // fenced block, in a file the page names.
   const files = {
     'content/shared/fields.md': [
       '## Fields',
@@ -419,7 +412,6 @@ describe('a page that includes another file', () => {
 });
 
 describe('a node another plugin adds', () => {
-  // A site plugin that puts an icon, which has no place in the source, in a table cell.
   type Cell = { type: string; children: { type: string; value?: string }[] };
   const icons = () => (tree: { children: { type: string; children?: { children?: Cell[] }[] }[] }): void => {
     for (const table of tree.children.filter((node) => node.type === 'table')) {
@@ -479,8 +471,6 @@ describe('a code block that is a tab', () => {
   });
 
   it('keeps the fence as authored where Fumadocs writes the install tabs itself', async () => {
-    // remarkNpm replaces the block with one tab per package manager and pins the
-    // authored block as the page's source; the copy keeps that block.
     expect(await built('```npm\nnpm install example\n```')).toBe('```npm\nnpm install example\n```');
   });
 });

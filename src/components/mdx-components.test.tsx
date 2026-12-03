@@ -3,15 +3,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { getDocsKitMDXComponents } from './mdx-components';
 
-// What an MDX page can use without importing it. Rendering each one proves it
-// is registered and that it draws on the server, which is where a page's
-// first paint and its prerender happen.
 describe('MDX components', () => {
-  // The map is typed as an MDX map, where any entry may be missing or nested; a page uses these as components.
   const { Tabs, Tab, Steps, Step, TypeTable, Accordions, Accordion, Files, Folder, File, Terminal, table: Table, pre: Pre } =
     getDocsKitMDXComponents() as Record<string, ComponentType<any>>;
 
-  // A fenced block as rehype-code hands it to `pre`: a `code` of `span.line`s.
   const block = (...lines: string[]) => (
     <Pre className="shiki">
       <code>

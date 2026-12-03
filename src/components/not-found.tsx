@@ -3,7 +3,6 @@ import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
 import type { ComponentProps, FC } from 'react';
 import { ErrorPage } from './error-page';
 
-/** The layout an error page sits in: the site's base options and its header. */
 export type ErrorLayout = {
   layout: BaseLayoutProps;
   header: FC<ComponentProps<'header'>>;
@@ -11,8 +10,6 @@ export type ErrorLayout = {
 
 type NotFoundProps = ErrorLayout & Partial<Pick<ComponentProps<typeof ErrorPage>, 'title' | 'message' | 'primaryHref' | 'primaryLabel' | 'secondaryHref' | 'secondaryLabel'>>;
 
-// The site's bar over a short message, in place of Fumadocs' default page,
-// whose header placed its controls differently from every other page.
 export function NotFound({
   layout,
   header,

@@ -162,7 +162,6 @@ describe('tokenizeSearchText in depth', () => {
   it('holds a flag as its own token as well as its words, so a one-word flag is not just a word', () => {
     expect(tokenizeSearchText('tool export --force', false)).toEqual(expect.arrayContaining(['--force', 'force']));
     expect(tokenizeSearchText('--s3-prefix', false)).toEqual(expect.arrayContaining(['--s3_prefix', 's3_prefix']));
-    // A hyphen before a word is not a flag.
     expect(tokenizeSearchText('a --- b, well-known', false)).not.toContain('--well_known');
   });
 
@@ -176,7 +175,6 @@ describe('tokenizeSearchText in depth', () => {
     expect(tokenizeSearchText('Print-Token', true)).toEqual(['print_token', 'print', 'token']);
     expect(tokenizeSearchText('webhook-poll', true)).toEqual(['webhook_poll', 'webhook', 'poll']);
     expect(tokenizeSearchText('`webhook-poll`', true)).toEqual(['webhook_poll']);
-    // A stop word among the parts is dropped, as it is from a query of separate words.
     expect(tokenizeSearchText('parent-of', true)).toEqual(['parent_of', 'parent']);
   });
 
@@ -220,10 +218,9 @@ describe('tokenizeSearchText in depth', () => {
   });
 
   it('indexes a dotted name and a hyphenated identifier in code only whole', () => {
-    // `webhooks.manage` is one short row; its parts would outrank the pages about webhooks.
+    // Its parts would outrank the pages about webhooks.
     expect(tokenizeSearchText('`webhooks.manage`', false)).toEqual(['webhooks_manage']);
     expect(tokenizeSearchText('`webhook-poll`', false)).toEqual(['webhook_poll']);
-    // A header name and a hyphenated word in prose keep their words.
     expect(tokenizeSearchText('the `Idempotency-Key` header', false)).toContain('idempotency');
     expect(tokenizeSearchText('a command-line app', false)).toContain('command');
   });
@@ -231,7 +228,6 @@ describe('tokenizeSearchText in depth', () => {
   it('reads a version the same with or without its v', () => {
     expect(tokenizeSearchText('v0.0.24', false)).toEqual(tokenizeSearchText('0.0.24', false));
     expect(tokenizeSearchText('v0.0.24', true)).toEqual(tokenizeSearchText('0.0.24', true));
-    // Only a version loses its v.
     expect(tokenizeSearchText('video', true)).toEqual(['video']);
     expect(tokenizeSearchText('v2', true)).toEqual(['v2']);
   });
@@ -239,7 +235,6 @@ describe('tokenizeSearchText in depth', () => {
 
 describe('trimmed passages', () => {
   it('are cut at a word, not to one character', () => {
-    // No space in the first 240 characters.
     const long = `${'a'.repeat(300)} tail`;
     const trimmed = trimPassage(long);
     expect(trimmed.length).toBeGreaterThan(100);
@@ -254,7 +249,6 @@ describe('trimmed passages', () => {
       const trimmed = trimPassage(`${base}${open}the files stay where they are, as long as they like ${open}and more words follow here`);
       expect(trimmed.replace(/\.\.\.$/, '').trimEnd(), trimmed).not.toMatch(/(\*\*|`)[^*`]*$/);
     }
-    // A closed pair is left alone.
     expect(trimPassage(`${short}**bold** and more words follow here for a long while yet, enough to pass the limit, and then a good deal more, past it`)).toContain('**bold**');
   });
 });

@@ -3,10 +3,8 @@ import type { ReactNode } from 'react';
 import { cn } from '../lib/cn';
 import { PageActions } from './page-actions';
 
-/** The page title at the kit's sizes: a step down on phones. */
 export const pageTitleClass = 'text-[1.375rem] leading-tight tracking-[-0.01em] sm:text-[1.625rem]';
 
-/** The page description, the lead under the title, at the kit's sizes. */
 export const pageDescriptionClass = 'mb-6 text-[0.9375rem] leading-relaxed sm:text-base';
 
 export type PageHeaderProps = {
@@ -25,12 +23,7 @@ export type PageHeaderProps = {
   children?: ReactNode;
 };
 
-/**
- * The top of a docs page: the title with the Copy Markdown button on its row,
- * then the description across the full width as a lead. Render it first inside
- * Fumadocs' `DocsPage`. A site that draws its own header uses `pageTitleClass`
- * and `pageDescriptionClass` with Fumadocs' `DocsTitle` and `DocsDescription`.
- */
+/** The top of a docs page. Render it first inside Fumadocs' `DocsPage`. A site with its own header uses `pageTitleClass` and `pageDescriptionClass`. */
 export function PageHeader({
   title,
   description,

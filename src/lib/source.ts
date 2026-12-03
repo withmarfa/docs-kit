@@ -1,6 +1,5 @@
 import type * as PageTree from 'fumadocs-core/page-tree';
 
-/** The part of a Fumadocs page these helpers read. The loader's own pages have it, and a test can build one. */
 export interface SourcePage {
   url: string;
   slugs: string[];
@@ -9,7 +8,6 @@ export interface SourcePage {
   data: { title?: string; description?: string };
 }
 
-/** The part of a Fumadocs `loader()` result these helpers read. */
 export interface DocsSource {
   getPage(slugs: string[]): SourcePage | undefined;
   getPages(): SourcePage[];
@@ -19,10 +17,7 @@ export interface DocsSource {
 type PageOf<S extends DocsSource> = ReturnType<S['getPages']>[number];
 
 export interface SourceHelpersOptions<S extends DocsSource> {
-  /**
-   * Where the docs live: the loader's `baseUrl`. Empty, the default, is the
-   * site root, with no URL prefix. Markdown copies are served under it.
-   */
+  /** The loader's `baseUrl`, under which Markdown copies are served. Empty, the default, is the site root. */
   docsRoute?: string;
   /** Changes a page's Markdown before it is served, such as removing links to pages that no longer exist. */
   transformText?: (page: PageOf<S>, text: string) => string;
@@ -33,19 +28,13 @@ export interface SourceHelpersOptions<S extends DocsSource> {
 }
 
 /**
- * Everything a site does with its Fumadocs `source` that is not the source
- * itself: the addresses of the Markdown copies, the copies themselves, the page
- * a request path names, and the `llms-full.txt` text. A site calls this once,
- * next to its `loader()`, and exports what it needs.
- *
- * A page "has Markdown" when its data carries `getText`. A generated page, such
- * as an API operation, has none: its copy is its title and description.
+ * The Markdown copies, the page a request path names and the `llms-full.txt` text, for a Fumadocs `source`. Call it once, next to the `loader()`.
+ * A page "has Markdown" when its data carries `getText`; a generated page, such as an API operation, has none, and its copy is its title and description.
  */
 export function createSourceHelpers<S extends DocsSource>(source: S, options: SourceHelpersOptions<S> = {}) {
   type Page = PageOf<S>;
   const docsRoute = options.docsRoute ?? '';
 
-  /** The slugs a Markdown path names: the segments with the `.md` removed, and `index` for the landing page. */
   function markdownPathToSlugs(segments: string[]): string[] {
     if (segments.length === 0) return [];
     const out = [...segments];
@@ -54,13 +43,8 @@ export function createSourceHelpers<S extends DocsSource>(source: S, options: So
     return out;
   }
 
-  /**
-   * The page a name reads as, for the Markdown copy and the docs tools: the page
-   * at that path, or, for a single name such as `connect-your-agent` that is no
-   * path, the page whose address ends in it. Where several end in it, the one
-   * nearest the root wins; two at the same depth find neither, so a lookup never
-   * guesses. A page's own address is unchanged and the HTML site has no alias.
-   */
+  // A single name such as `connect-your-agent` finds the page whose address ends in it, the nearest the root first; two at the same depth find neither, so a lookup never guesses.
+
   function findPage(slugs: string[]): Page | undefined {
     const exact = source.getPage(slugs) as Page | undefined;
     if (exact || slugs.length !== 1) return exact;
@@ -70,7 +54,6 @@ export function createSourceHelpers<S extends DocsSource>(source: S, options: So
     return nearestPages.length === 1 ? (nearestPages[0] as Page) : undefined;
   }
 
-  /** The path of a page's Markdown copy: `/quickstart.md`, and `/index.md` for the landing page. */
   function slugsToMarkdownPath(slugs: string[]) {
     const segments = [...slugs];
     if (segments.length === 0) segments.push('index.md');
@@ -82,26 +65,18 @@ export function createSourceHelpers<S extends DocsSource>(source: S, options: So
     return 'getText' in page.data;
   }
 
-  /** A page as Markdown: its title and address, its description, then its body. */
   async function getLLMText(page: Page): Promise<string> {
     const data = page.data as { title?: string; description?: string; getText?: (kind: 'processed') => Promise<string> };
-    // A generated page is virtual and carries no source Markdown.
     const text = data.getText ? await data.getText('processed') : (data.description ?? '');
     const body = options.transformText ? options.transformText(page, text) : text;
     const lead = data.getText && data.description ? `${data.description}\n\n` : '';
     return `# ${data.title} (${page.url})\n\n${lead}${options.preamble?.(page) ?? ''}${body}`;
   }
 
-  /** The Markdown copy of a page as a response: the one body `<page>.md` and a page address that asks for Markdown both serve. */
   async function markdownResponse(page: Page, headers: HeadersInit = {}): Promise<Response> {
     return new Response(await getLLMText(page), { headers: { 'Content-Type': 'text/markdown', ...headers } });
   }
 
-  /**
-   * The page a request path addresses, with or without one trailing slash, or
-   * `undefined` for a `.md` copy and anything that is not a page. `/` is the
-   * landing page. An empty segment or a bad percent-encoding names no page.
-   */
   function pageForPath(pathname: string): Page | undefined {
     if (pathname === '/') return source.getPage([]) as Page | undefined;
     const segments = pathname.replace(/^\//, '').replace(/\/$/, '').split('/');
@@ -115,7 +90,6 @@ export function createSourceHelpers<S extends DocsSource>(source: S, options: So
 
   const inLlmsFull = options.inLlmsFull ?? ((page: Page) => hasMarkdown(page));
 
-  /** Page addresses in sidebar order: each tab, then its folders' landing pages and pages as they appear. */
   function sidebarOrder(): Map<string, number> {
     const order = new Map<string, number>();
     const add = (url: string) => {
@@ -134,7 +108,6 @@ export function createSourceHelpers<S extends DocsSource>(source: S, options: So
     return order;
   }
 
-  /** The pages `llms-full.txt` holds, in the sidebar's order, as one text; a page outside the tree goes last. */
   async function getLlmsFullText(): Promise<string> {
     const order = sidebarOrder();
     const rank = (page: Page) => order.get(page.url) ?? Number.MAX_SAFE_INTEGER;

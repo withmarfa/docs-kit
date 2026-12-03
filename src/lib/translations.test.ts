@@ -20,8 +20,7 @@ async function packageKeys(): Promise<string[]> {
   return lists.flat();
 }
 
-// A label with a later word that starts with a capital is in title case, unless
-// the word is a name: Markdown, GitHub, OpenID and the like.
+// A later capitalized word means title case, unless it is a name.
 const NAMES_AND_TEXT = new Set([
   'Copied Markdown(page actions)',
   'Copy Markdown(page actions)',

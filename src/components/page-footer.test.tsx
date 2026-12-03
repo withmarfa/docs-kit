@@ -11,8 +11,6 @@ declare global {
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-// A tree as the loader makes it: the middle page's node is named by its
-// `sidebar_label`.
 const tree = {
   name: 'Docs',
   children: [

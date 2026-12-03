@@ -7,16 +7,12 @@ export type SearchRow = {
   breadcrumbs?: string[];
 };
 
-/** The rows of text and headings the box shows under one page's title. */
 export const ROWS_PER_PAGE_IN_BOX = 3;
 
-/** The longest a row of text runs, in characters, before it is cut. The box shows each row on one line. */
 const LINE_LENGTH = 110;
 
-/** How much of a row's text may come before its first match, so the match is not cut off the end of the line. */
 const LEAD = 24;
 
-/** Remove the last `<mark>` when the text has more of them than `</mark>`, so a cut never leaves one open. */
 function closeMark(text: string): string {
   const opened = text.split('<mark>').length - 1;
   const closed = text.split('</mark>').length - 1;
@@ -25,11 +21,8 @@ function closeMark(text: string): string {
   return `${text.slice(0, at)}${text.slice(at + '<mark>'.length)}`;
 }
 
-/**
- * A row's text as one line of about `LINE_LENGTH` characters around its first
- * match, cut at a word and ending in an ellipsis where it was cut. Fumadocs
- * wraps each match in `<mark>`, and a cut keeps that markup whole.
- */
+// Fumadocs wraps each match in `<mark>`, and a cut keeps that markup whole.
+
 export function oneLine(content: string): string {
   const flat = content.replace(/\s+/g, ' ').trim();
   if (flat.length <= LINE_LENGTH) return flat;
@@ -37,7 +30,6 @@ export function oneLine(content: string): string {
   const match = flat.indexOf('<mark>');
   let start = 0;
   if (match > LEAD) {
-    // Start at the first word boundary after the lead-in's start; a match is never before it.
     const space = flat.indexOf(' ', match - LEAD);
     start = space !== -1 && space < match ? space + 1 : match;
   }
@@ -51,12 +43,8 @@ export function oneLine(content: string): string {
   return `${start > 0 ? '… ' : ''}${cut}${end < rest.length ? ' …' : ''}`;
 }
 
-/**
- * The list the search box shows: under each page's title, at most
- * `ROWS_PER_PAGE_IN_BOX` rows, each on one line, and a row once. Fumadocs
- * returns up to eight rows of full paragraphs for a page, so a page that
- * repeats the query's word pushed every other page off the list.
- */
+// Fumadocs returns up to eight full-paragraph rows per page, so a page that repeats the query's word pushed every other page off the list.
+
 export function shapeRows(rows: SearchRow[]): SearchRow[] {
   const shaped: SearchRow[] = [];
   let seen = new Set<string>();
@@ -66,7 +54,7 @@ export function shapeRows(rows: SearchRow[]): SearchRow[] {
       shaped.push(row);
       continue;
     }
-    // A table repeats the same cell text on every row, and each row is a hit.
+    // A table repeats the same cell text on every row.
     const content = oneLine(row.content);
     if (seen.size >= ROWS_PER_PAGE_IN_BOX || seen.has(content)) continue;
     seen.add(content);

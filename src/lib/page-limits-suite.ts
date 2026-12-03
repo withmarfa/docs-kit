@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { checkPages, measure, proseText, splitPage, type CheckOptions, type Limits, type Page } from './page-limits';
 
-/** The parts of Vitest the suite uses, passed in so the kit does not depend on it. */
+// Passed in so the kit does not depend on Vitest.
 export interface VitestApi {
   describe: (name: string, fn: () => void) => unknown;
   it: (name: string, fn: () => void) => unknown;
@@ -31,9 +31,7 @@ function listPages(dir: string): string[] {
 }
 
 /**
- * The test a site runs over its own pages: every page is within its kind, the
- * limits file holds only keys the check knows, and no MDX markup leaks into the
- * prose the check counts. Call it from a test file:
+ * The test a site runs over its own pages, called from a test file:
  *
  * ```ts
  * import * as vitest from 'vitest';

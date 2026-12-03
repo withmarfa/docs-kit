@@ -9,9 +9,7 @@ function headingIndent(depth: number): string | undefined {
   return `${(depth - 2) * 0.75}rem`;
 }
 
-// Fumadocs marks every heading in view as active, so two or three entries can
-// read as current at once. The list marks the first of them, which is the one
-// at the top of the page's text; with none in view, Fumadocs keeps the nearest.
+// Fumadocs marks every heading in view as active, so this marks only the first.
 function PageTableOfContentsList({ onSelect }: { onSelect?: () => void }) {
   const items = useTOCItems();
   const [current] = useActiveAnchors();

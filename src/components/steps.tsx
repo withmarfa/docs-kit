@@ -17,14 +17,8 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 export const Step = BaseStep;
 
 /**
- * Fumadocs' Steps, numbering a `<Step>` or a `###` heading written straight
- * inside it (the styles number each such heading, and the content up to the
- * next one belongs to it). With `paged`, one step at a time in a card: a step
- * indicator and Previous and Next buttons in a row that stays put, the step,
- * and a button to the next one. Every step stays in the page, hidden with
- * `hidden="until-found"`, so the browser's find and a link to a heading inside
- * one still reach it, print and a page without script show them all, and the
- * Markdown copy keeps them all.
+ * Fumadocs' Steps, numbering a `<Step>` or a `###` heading written straight inside it. With `paged`, one step at a time in a card.
+ * Every step stays in the page, hidden with `hidden="until-found"`, so find and heading links still reach it.
  */
 export function Steps({ paged, children }: { paged?: boolean; children: ReactNode }) {
   if (!paged) return <BaseSteps>{children}</BaseSteps>;
@@ -33,10 +27,8 @@ export function Steps({ paged, children }: { paged?: boolean; children: ReactNod
 
 type WithChildren = { children?: ReactNode };
 
-/** One page of a paged `Steps`: the step's name and what it shows. */
 type PagedStep = { title: string; content: ReactNode };
 
-/** The text of a node. */
 function textOf(node: ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node);
   if (Array.isArray(node)) return node.map(textOf).join('');
@@ -44,16 +36,11 @@ function textOf(node: ReactNode): string {
   return '';
 }
 
-/** A `###` heading written in Markdown: the plain element, or the one Fumadocs maps it to. */
 const isStepHeading = (node: ReactNode) =>
   isValidElement(node) && (node.type === 'h3' || node.type === defaultMdxComponents.h3);
 
-/**
- * The steps of a paged `Steps`. A `<Step>` is one step, named by its first
- * element, which is its heading. Without any `<Step>`, each `###` heading
- * starts a step that runs to the next one, and what comes before the first
- * heading goes with the first step.
- */
+// A `<Step>` is named by its first element. With none, each `###` heading starts a step, and what precedes the first heading joins it.
+
 function pagedSteps(children: ReactNode): PagedStep[] {
   const nodes = Children.toArray(children);
   const elements = nodes.filter(isValidElement) as ReactElement<WithChildren>[];
@@ -82,18 +69,16 @@ function PagedSteps({ children }: { children: ReactNode }) {
   const steps = pagedSteps(children);
   const titles = steps.map((step) => step.title);
   const [current, setCurrent] = useState(0);
-  // Set when a link or a find opens a step, so the target can scroll into view once the step shows.
   const [reveal, setReveal] = useState<{ target: HTMLElement } | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const panels = useRef<(HTMLDivElement | null)[]>([]);
-  // The body's height before a move, to animate from, and whether focus follows the move.
   const before = useRef<number | null>(null);
   const focusStep = useRef(false);
   const last = steps.length - 1;
 
   useLayoutEffect(() => {
-    // React writes `hidden` as a boolean, so the until-found value is set here.
+    // React writes `hidden` as a boolean, so `until-found` is set here.
     panels.current.forEach((panel, index) => {
       if (panel && index !== current) panel.setAttribute('hidden', 'until-found');
     });
@@ -104,7 +89,6 @@ function PagedSteps({ children }: { children: ReactNode }) {
     const from = before.current;
     before.current = null;
     if (!element || from === null) return;
-    // A move made while the last one still runs would otherwise measure the animated height.
     element.getAnimations().forEach((animation) => animation.cancel());
     const to = element.offsetHeight;
     if (from === to || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -123,7 +107,6 @@ function PagedSteps({ children }: { children: ReactNode }) {
     reveal?.target.scrollIntoView({ block: 'start' });
   }, [reveal]);
 
-  // A find or a link that lands in a hidden step opens it.
   useEffect(() => {
     const cleanups = panels.current.map((panel, index) => {
       if (!panel) return () => {};
@@ -160,7 +143,6 @@ function PagedSteps({ children }: { children: ReactNode }) {
       before.current = body.current?.offsetHeight ?? null;
       focusStep.current = fromBelow;
       setCurrent(index);
-      // Back to the card's top when the reader has scrolled past it, below the sticky header.
       const card = root.current;
       if (card && card.getBoundingClientRect().top < parseFloat(getComputedStyle(card).scrollMarginTop || '0')) {
         card.scrollIntoView({ block: 'start' });

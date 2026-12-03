@@ -1,8 +1,4 @@
-// Fumadocs prints its labels in title case, and the style guide asks for
-// sentence case. A key is the label's English text followed by its context in
-// brackets, as listed in `.translations/keys.json.js` in `fumadocs-ui`, and a value
-// replaces the whole label. A site adds the labels of other Fumadocs packages
-// it uses to this map.
+// Sentence case for Fumadocs' title-case labels. A key is the English text plus its context in brackets, as in `.translations/keys.json.js` of `fumadocs-ui`.
 export const translations: Record<string, string> = {
   'Back to Home(404 not found page)': 'Back to home',
   'Close Banner(banner)(aria-label)': 'Close banner',
