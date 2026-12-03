@@ -3,7 +3,7 @@ import type { LLMsOptions } from 'fumadocs-core/mdx-plugins/remark-llms';
 import { replaceSource, type Stringifier } from 'fumadocs-core/mdx-plugins/stringifier';
 import { statusLabel } from './http-status';
 
-// mdast-util-mdx's shape, the part the copy reads.
+/** The part of an MDX JSX node the copy reads, in mdast-util-mdx's shape. */
 export type JsxElement = {
   type: 'mdxJsxFlowElement' | 'mdxJsxTextElement';
   name: string | null;

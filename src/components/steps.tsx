@@ -120,7 +120,7 @@ function PagedSteps({ children }: { children: ReactNode }) {
       try {
         id = decodeURIComponent(window.location.hash.slice(1));
       } catch {
-        // A hash such as #100% names no heading.
+        // A malformed percent escape in the hash names no heading.
       }
       const target = id ? document.getElementById(id) : null;
       const index = target ? panels.current.findIndex((panel) => panel?.contains(target)) : -1;
