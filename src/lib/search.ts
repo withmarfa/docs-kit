@@ -31,12 +31,8 @@ function stem(word: string): string {
 }
 
 /**
- * Orama's default tokenizer keeps `-` and `_` inside a token, so `print-token` never met `--print-token`, and its stop words and stemming are off.
- * This one joins a compound's parts with `_`, folds a plural to its singular, and ignores accents, case, apostrophes and the `v` of a version.
- * Orama passes the property name when it indexes and none when it searches, which tells the index from a query.
- *
- * - The index holds a hyphenated name and its words, a flag beside its word, and a dotted name, a code or a code-span name only whole.
- * - A query holds the compound and a dotted name's letter-only parts, drops its stop words unless nothing else is left, and finds nothing for a code no page writes.
+ * The search tokenizer: a hyphenated name matches with or without its dashes, plurals fold to singular, and accents and case are ignored.
+ * Set `forQuery` for a search, not the index: a query drops stop words unless nothing else is left.
  */
 export function tokenizeSearchText(text: string, forQuery: boolean): string[] {
   const folded = text

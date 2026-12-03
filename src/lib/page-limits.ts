@@ -398,7 +398,14 @@ interface Section {
   lines: string[];
 }
 
-/** Measures a page's body. */
+/**
+ * Measures a page's body.
+ *
+ * - Words are counted in prose only: not frontmatter, fenced code, MDX markup, images, link addresses or `<include>` (which may name only a `src/generated/` file).
+ * - A code block is one fence; a `Terminal`, or consecutive fences with a `tab`, is one block. A Terminal's length is its command and output lines.
+ * - A text fence (no language, or a prose one such as `text` or `md`) has its own, lower cap.
+ * - An entry is an H2 or H3 and everything up to the next H1, H2 or H3.
+ */
 export function measure(body: string): Measured {
   const { prose, fences } = scan(body);
   const lines = atxHeadings(stripMarkup(prose).split('\n'));
