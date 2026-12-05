@@ -193,9 +193,12 @@ export function llmsCopy(config: LlmsConfig = {}): LlmsCopy {
   const rewriteOf = (name: string) => (Object.hasOwn(rewrites, name) ? rewrites[name] : undefined);
   const known = (name: string) => rewriteOf(name) !== undefined || wrappers.has(name);
 
+  // Elements whose text is written around the nodes inside them, which already carry it when a parent writes them.
+  const framed = new WeakSet<Tree>();
+
   const copyOf = (node: Tree, s: Stringifier): string => {
     if (placed(node)) return s.stringify(node as Node);
-    if (isJsx(node)) return render(contextOf(node, s));
+    if (isJsx(node)) return framed.has(node) ? contextOf(node, s).inner() : render(contextOf(node, s));
     const { value } = node as { value?: unknown };
     if (typeof value === 'string') return node.type === 'inlineCode' ? `\`${value}\`` : value;
     return (node.children ?? []).map((child) => copyOf(child, s)).join('');
@@ -254,6 +257,7 @@ export function llmsCopy(config: LlmsConfig = {}): LlmsCopy {
         const text = span && framing(element);
         if (span && text) {
           const [first, last] = span;
+          framed.add(node);
           const start = around.get(first) ?? { before: '', after: '' };
           around.set(first, { before: start.before + text[0], after: start.after });
           const end = around.get(last) ?? { before: '', after: '' };

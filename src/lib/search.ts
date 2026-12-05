@@ -7,6 +7,7 @@ import { createFromSource, type QueryOptions, type SearchAPI } from 'fumadocs-co
 import type { DocsSource, SourcePage } from './source';
 import { trimTrailingSlashes } from './canonical';
 import { shapeRows, type SearchRow } from './search-results';
+import { searchRecords, type StructuredData } from './search-records';
 
 // Dropped from a query, never from the index.
 const STOP_WORDS = new Set([
@@ -168,10 +169,7 @@ export function trimPassage(text: string): string {
   return `${closeMark(closeMark(words, '**'), '`').trimEnd()}...`;
 }
 
-interface StructuredPage {
-  headings: { id: string; content: string }[];
-  contents: { heading?: string; content: string }[];
-}
+type StructuredPage = StructuredData;
 
 // More than a search asks for: a guide that BM25 puts tenth must be able to come first once its title and headings are weighed.
 const CANDIDATE_PAGES = 30;
@@ -286,11 +284,21 @@ export function createSearch(source: SearchSource, ranking: SearchRanking = {}):
     return namedPages.get(wanted) ?? [];
   }
 
+  const recordsOf = new WeakMap<object, StructuredPage>();
+
+  async function structuredOf(page: Page): Promise<StructuredPage | undefined> {
+    const { structuredData } = page.data as { structuredData?: StructuredPage | (() => Promise<StructuredPage>) };
+    const raw = typeof structuredData === 'function' ? await structuredData() : structuredData;
+    if (!raw) return undefined;
+    let records = recordsOf.get(raw);
+    if (!records) recordsOf.set(raw, (records = searchRecords(raw)));
+    return records;
+  }
+
   async function passageUnder(url: string, headingId: string): Promise<string | null> {
     const page = source.getPage(pathToSlugs(url));
     if (!page) return null;
-    const data = page.data as { structuredData?: StructuredPage | (() => Promise<StructuredPage>) };
-    const structured = typeof data.structuredData === 'function' ? await data.structuredData() : data.structuredData;
+    const structured = await structuredOf(page);
     const passage = structured?.contents.find((c) => c.heading === headingId && c.content.trim());
     return passage ? trimPassage(passage.content) : null;
   }
@@ -325,6 +333,12 @@ export function createSearch(source: SearchSource, ranking: SearchRanking = {}):
     // Fumadocs starts every breadcrumb with the tree's name, which the box has no use for.
     const getPageTree = () => ({ ...source.getPageTree(), name: '' });
     const server = createFromSource({ ...source, getPages, getPageTree } as never, {
+      buildIndex: async (page: Page) => {
+        const data = page.data as { title?: string; description?: string };
+        const structuredData = await structuredOf(page);
+        if (!structuredData) throw new Error(`The page ${page.url} has no structured data to index.`);
+        return { title: data.title ?? page.path, description: data.description, url: page.url, id: page.url, structuredData };
+      },
       search: { sortBy: compareRows as never },
       plugins: [
         {
@@ -369,12 +383,8 @@ export function createSearch(source: SearchSource, ranking: SearchRanking = {}):
     profiles ??= (async () => {
       const map = new Map<string, PageProfile>();
       for (const page of source.getPages()) {
-        const data = page.data as {
-          title: string;
-          description?: string;
-          structuredData?: StructuredPage | (() => Promise<StructuredPage>);
-        };
-        const structured = typeof data.structuredData === 'function' ? await data.structuredData() : data.structuredData;
+        const data = page.data as { title: string; description?: string };
+        const structured = await structuredOf(page);
         map.set(page.url, {
           kind: kindOf(page),
           concept: ranking.isConcept?.(page) ?? false,

@@ -46,6 +46,37 @@ describe('trimPassage', () => {
   });
 });
 
+describe('createSearch over the structured data of fumadocs-core 16.19', () => {
+  const page = written('run/words', 'Words', '', {
+    structuredData: {
+      headings: [{ id: 'terms', content: 'Terms' }],
+      contents: [
+        { heading: 'terms', content: '<Card title="Go" href="/go">Zebrafish are striped.</Card>' },
+        { heading: 'terms', content: '| Word       | Means  |\n| ---------- | ------ |\n| `quokka`   | Marsupial |', table: 'table-0' },
+        { heading: 'terms', content: '| Word | Means |\n| ---- | ----- |\n| okapi | Forest giraffe |', table: 'table-0' },
+      ],
+    },
+  });
+  const search = createSearch(fakeSource([page]));
+
+  it('finds a table cell and a component by their text', async () => {
+    expect((await search.searchDocs('marsupial')).hits.map((hit) => hit.url)).toEqual(['/run/words']);
+    expect((await search.searchDocs('zebrafish')).hits.map((hit) => hit.url)).toEqual(['/run/words']);
+  });
+
+  it('indexes a header once, and no component tag', async () => {
+    const rows = (await search.searchServer.search('card')) as { content: string }[];
+    expect(rows).toEqual([]);
+    const headers = (await search.searchServer.search('word')) as { content: string }[];
+    expect(headers.filter((row) => row.content === 'Word')).toHaveLength(1);
+  });
+
+  it('answers a heading with its first passage as text', async () => {
+    const [hit] = (await search.searchDocs('terms')).hits;
+    expect(hit.snippets[0]).toBe('Zebrafish are striped.');
+  });
+});
+
 describe('createSearch without a ranking', () => {
   const search = createSearch(fakeSource());
 

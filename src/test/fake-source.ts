@@ -1,7 +1,7 @@
 import type * as PageTree from 'fumadocs-core/page-tree';
 import type { SearchPage, SearchSource } from '../lib/search';
 
-type Structured = { headings: { id: string; content: string }[]; contents: { heading?: string; content: string }[] };
+type Structured = { headings: { id: string; content: string }[]; contents: { heading?: string; content: string; table?: string }[] };
 
 export type FakePage = SearchPage & {
   data: {
