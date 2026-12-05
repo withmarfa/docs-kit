@@ -68,7 +68,7 @@ function readTag(source: string, start: number): { end: number; texts: string[] 
   }
 }
 
-// A component record is its title and description, then its children's text. A tag that cannot be read gives no record.
+// A component record is its title and description, then its children's text. A tag that cannot be read leaves the record as written.
 function withoutComponent(content: string): string {
   const text = content.trim();
   if (!TAG_START.test(text)) return text;
@@ -76,6 +76,13 @@ function withoutComponent(content: string): string {
   let i = 0;
   while (i < text.length) {
     const next = text.indexOf('<', i);
+    const tick = text.indexOf('`', i);
+    if (tick >= 0 && (next < 0 || tick < next)) {
+      const stop = text.indexOf('`', tick + 1) + 1 || text.length;
+      pieces.push(text.slice(i, stop));
+      i = stop;
+      continue;
+    }
     if (next < 0 || !TAG_START.test(text.slice(next))) {
       const stop = next < 0 ? text.length : next + 1;
       pieces.push(text.slice(i, stop));
@@ -84,7 +91,7 @@ function withoutComponent(content: string): string {
     }
     pieces.push(text.slice(i, next));
     const tag = readTag(text, next);
-    if (!tag) return '';
+    if (!tag) return text;
     pieces.push(' ', ...tag.texts.flatMap((value) => [value, ' ']));
     i = tag.end;
   }

@@ -157,6 +157,7 @@ describe('createSearch over pages that load their structured data', () => {
     const search = createSearch(fakeSource([loading('run/quick-start', undefined, 'A narwhal swims.')]));
     const rows = (await search.searchServer.search('narwhal')) as { content: string; type: string }[];
     expect(rows.find((row) => row.type === 'page')?.content).toBe('quick-start');
+    expect((await search.searchDocs('narwhal')).hits.map((hit) => hit.url)).toEqual(['/run/quick-start']);
   });
 });
 

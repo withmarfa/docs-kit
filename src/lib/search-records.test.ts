@@ -84,9 +84,16 @@ describe('searchRecords of the structured data Fumadocs writes', () => {
     expect(texts(searchRecords(recordsOf(shallow, deep)))).toEqual(['Fields']);
   });
 
-  it('gives no record to a tag it cannot read', () => {
-    const data = recordsOf('<Card title="A" type={{ a: ');
-    expect(searchRecords(data).contents).toEqual([]);
+  it('keeps a record whose tag it cannot read as written', () => {
+    expect(texts(searchRecords(recordsOf('<Card title="A" type={{ a: ', '<Card href=/x>y</Card>')))).toEqual([
+      '<Card title="A" type={{ a:',
+      '<Card href=/x>y</Card>',
+    ]);
+  });
+
+  it('keeps a tag named in inline code as written', () => {
+    const records = ['<Callout title="Warn">Use the `<Card>` component and `Array<String>`.</Callout>', '<Card>Use `<Card>` in prose</Card>'];
+    expect(texts(searchRecords(recordsOf(...records)))).toEqual(['Warn Use the `<Card>` component and `Array<String>`.', 'Use `<Card>` in prose']);
   });
 
   it('removes every tag of sibling, adjacent and nested components, and keeps all their text', () => {

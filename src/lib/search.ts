@@ -284,6 +284,11 @@ export function createSearch(source: SearchSource, ranking: SearchRanking = {}):
     return namedPages.get(wanted) ?? [];
   }
 
+  // Fumadocs's own index names a page with no title by its file name, without folders or extension.
+  function titleOf(page: Page): string {
+    return (page.data as { title?: string }).title ?? page.path.replace(/^.*\//, '').replace(/(?<=.)\.[^.]*$/, '');
+  }
+
   const recordsOf = new WeakMap<object, StructuredPage>();
 
   async function structuredOf(page: Page): Promise<StructuredPage | undefined> {
@@ -343,10 +348,9 @@ export function createSearch(source: SearchSource, ranking: SearchRanking = {}):
     const getPageTree = () => ({ ...source.getPageTree(), name: '' });
     const server = createFromSource({ ...source, getPages, getPageTree } as never, {
       buildIndex: async (page: Page) => {
-        const data = page.data as { title?: string; description?: string };
         const structuredData = await structuredOf(page);
         if (!structuredData) throw new Error(`The page ${page.url} has no structured data to index.`);
-        return { title: data.title ?? page.path.replace(/^.*\//, '').replace(/(?<=.)\.[^.]*$/, ''), description: data.description, url: page.url, id: page.url, structuredData };
+        return { title: titleOf(page), description: (page.data as { description?: string }).description, url: page.url, id: page.url, structuredData };
       },
       search: { sortBy: compareRows as never },
       plugins: [
@@ -392,12 +396,12 @@ export function createSearch(source: SearchSource, ranking: SearchRanking = {}):
     profiles ??= (async () => {
       const map = new Map<string, PageProfile>();
       for (const page of source.getPages()) {
-        const data = page.data as { title: string; description?: string };
+        const data = page.data as { description?: string };
         const structured = await structuredOf(page);
         map.set(page.url, {
           kind: kindOf(page),
           concept: ranking.isConcept?.(page) ?? false,
-          title: profileText(data.title),
+          title: profileText(titleOf(page)),
           headings: (structured?.headings ?? []).map((h) => profileText(h.content)),
           description: profileText(data.description ?? ''),
         });
