@@ -14,6 +14,7 @@ export const translations: Record<string, string> = {
   'Copy Text(code block)(aria-label)': 'Copy text',
   'Hide Sidebar(sidebar)': 'Hide sidebar',
   'Image Viewer(image zoom)(aria-label)': 'Image viewer',
+  'Image Thumbnails(image zoom)(aria-label)': 'Image thumbnails',
   'Layout Tab(layout tab trigger)': 'Layout tab',
   'Next Image(image zoom)(aria-label)': 'Next image',
   'Next Page(pagination)': 'Next page',
@@ -28,4 +29,6 @@ export const translations: Record<string, string> = {
   'Table of Contents(inline table of contents)': 'Table of contents',
   'Toggle Menu(home layout header)(aria-label)': 'Toggle menu',
   'Toggle Theme(theme switcher)(aria-label)': 'Toggle theme',
+  'Zoom In(image zoom)(aria-label)': 'Zoom in',
+  'Zoom Out(image zoom)(aria-label)': 'Zoom out',
 };

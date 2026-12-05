@@ -46,6 +46,37 @@ describe('trimPassage', () => {
   });
 });
 
+describe('createSearch over the structured data of fumadocs-core 16.19', () => {
+  const page = written('run/words', 'Words', '', {
+    structuredData: {
+      headings: [{ id: 'terms', content: 'Terms' }],
+      contents: [
+        { heading: 'terms', content: '<Card title="Go" href="/go">Zebrafish are striped.</Card>' },
+        { heading: 'terms', content: '| Word       | Means  |\n| ---------- | ------ |\n| `quokka`   | Marsupial |', table: 'table-0' },
+        { heading: 'terms', content: '| Word | Means |\n| ---- | ----- |\n| okapi | Forest giraffe |', table: 'table-0' },
+      ],
+    },
+  });
+  const search = createSearch(fakeSource([page]));
+
+  it('finds a table cell and a component by their text', async () => {
+    expect((await search.searchDocs('marsupial')).hits.map((hit) => hit.url)).toEqual(['/run/words']);
+    expect((await search.searchDocs('zebrafish')).hits.map((hit) => hit.url)).toEqual(['/run/words']);
+  });
+
+  it('indexes a header once, and no component tag', async () => {
+    const rows = (await search.searchServer.search('card')) as { content: string }[];
+    expect(rows).toEqual([]);
+    const headers = (await search.searchServer.search('word')) as { content: string }[];
+    expect(headers.filter((row) => row.content === 'Word')).toHaveLength(1);
+  });
+
+  it('answers a heading with its first passage as text', async () => {
+    const [hit] = (await search.searchDocs('terms')).hits;
+    expect(hit.snippets[0]).toBe('Go Zebrafish are striped.');
+  });
+});
+
 describe('createSearch without a ranking', () => {
   const search = createSearch(fakeSource());
 
@@ -107,6 +138,26 @@ describe('createSearch with a ranking', () => {
     expect(plain.at(-1)).toBe('/changelog');
     const asked = (await search.searchDocs('ship changelog')).hits.map((hit) => hit.url);
     expect(asked[0]).toBe('/changelog');
+  });
+});
+
+describe('createSearch over pages that load their structured data', () => {
+  function loading(path: string, title: string | undefined, body: string) {
+    const base = written(path, 'x', body);
+    const { structuredData } = base.data;
+    return { ...base, data: { title, load: async () => ({ structuredData }) } } as never;
+  }
+
+  it('indexes a page whose data is behind load()', async () => {
+    const search = createSearch(fakeSource([loading('run/loaded', 'Loaded', 'A narwhal swims.')]));
+    expect((await search.searchDocs('narwhal')).hits.map((hit) => hit.url)).toEqual(['/run/loaded']);
+  });
+
+  it('titles a page with no title by its file name, without folders or extension', async () => {
+    const search = createSearch(fakeSource([loading('run/quick-start', undefined, 'A narwhal swims.')]));
+    const rows = (await search.searchServer.search('narwhal')) as { content: string; type: string }[];
+    expect(rows.find((row) => row.type === 'page')?.content).toBe('quick-start');
+    expect((await search.searchDocs('narwhal')).hits.map((hit) => hit.url)).toEqual(['/run/quick-start']);
   });
 });
 

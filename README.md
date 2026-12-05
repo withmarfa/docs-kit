@@ -453,7 +453,9 @@ export const Route = createFileRoute('/robots.txt')({
 
 `createSearch` builds one BM25 index over your pages with a tokenizer tuned for
 documentation: flags, hyphenated names, codes and version numbers. You tell it
-how your site ranks, and every field is optional:
+how your site ranks, and every field is optional. The index writes a table as
+one record per cell with each header once, and a component as its title,
+description and text, so a site sets nothing in `remarkStructureOptions`:
 
 ```ts
 // src/lib/docs-tools.ts

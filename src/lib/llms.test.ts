@@ -464,6 +464,48 @@ describe('a code block that is a tab', () => {
     );
   });
 
+  describe('inside a component or a list item', () => {
+    const group = (indent = '') =>
+      [
+        '```bash tab="CLI" tab-group="client" title="Run" note="Needs a key"',
+        'marfa run',
+        '```',
+        '',
+        '```http tab="HTTP"',
+        'POST /run',
+        '```',
+      ]
+        .map((line) => (line ? indent + line : line))
+        .join('\n');
+    const written = (indent = '') =>
+      ['**CLI**', '', 'Run (Needs a key):', '', '```bash', 'marfa run', '```', '', '**HTTP**', '', '```http', 'POST /run', '```']
+        .map((line) => (line ? indent + line : line))
+        .join('\n');
+
+    it('writes each label once inside Step', async () => {
+      expect(await built(`<Step>\n\n${group()}\n\n</Step>`)).toBe(written());
+    });
+
+    it('writes each label once inside Steps and Step, after a heading and before a paragraph', async () => {
+      const page = `<Steps>\n<Step>\n\n### Do it\n\n${group()}\n\nThen wait.\n\n</Step>\n</Steps>`;
+      expect(await built(page)).toBe(`### Do it [#do-it]\n\n${written()}\n\nThen wait.`);
+    });
+
+    it('writes each label once inside a wrapper a site adds', async () => {
+      expect(await built(`<Panel>\n\n${group()}\n\n</Panel>`, { wrappers: ['Panel'] })).toBe(written());
+    });
+
+    it('writes each label once inside a callout', async () => {
+      const text = await built(`<Callout title="Note">\n\n${group()}\n\n</Callout>`);
+      expect(text.match(/\*\*CLI\*\*/g)).toHaveLength(1);
+      expect(text.match(/\*\*HTTP\*\*/g)).toHaveLength(1);
+    });
+
+    it('writes each label once inside a list item', async () => {
+      expect(await built(`- item\n\n${group('  ')}`)).toBe(`- item\n\n${written('  ')}`);
+    });
+  });
+
   it('writes a tab in an included file', async () => {
     const files = { 'content/shared/tabs.md': '```sh tab="Included"\nrun\n```\n' };
     expect(await built('Before.\n\n<include>./shared/tabs.md</include>', undefined, files)).toBe('Before.\n\n**Included**\n\n```sh\nrun\n```');
