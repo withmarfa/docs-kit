@@ -287,8 +287,17 @@ export function createSearch(source: SearchSource, ranking: SearchRanking = {}):
   const recordsOf = new WeakMap<object, StructuredPage>();
 
   async function structuredOf(page: Page): Promise<StructuredPage | undefined> {
-    const { structuredData } = page.data as { structuredData?: StructuredPage | (() => Promise<StructuredPage>) };
-    const raw = typeof structuredData === 'function' ? await structuredData() : structuredData;
+    const { structuredData, load } = page.data as {
+      structuredData?: StructuredPage | (() => Promise<StructuredPage>);
+      load?: () => Promise<{ structuredData?: StructuredPage }>;
+    };
+    const raw = structuredData
+      ? typeof structuredData === 'function'
+        ? await structuredData()
+        : structuredData
+      : typeof load === 'function'
+        ? (await load()).structuredData
+        : undefined;
     if (!raw) return undefined;
     let records = recordsOf.get(raw);
     if (!records) recordsOf.set(raw, (records = searchRecords(raw)));
@@ -337,7 +346,7 @@ export function createSearch(source: SearchSource, ranking: SearchRanking = {}):
         const data = page.data as { title?: string; description?: string };
         const structuredData = await structuredOf(page);
         if (!structuredData) throw new Error(`The page ${page.url} has no structured data to index.`);
-        return { title: data.title ?? page.path, description: data.description, url: page.url, id: page.url, structuredData };
+        return { title: data.title ?? page.path.replace(/^.*\//, '').replace(/(?<=.)\.[^.]*$/, ''), description: data.description, url: page.url, id: page.url, structuredData };
       },
       search: { sortBy: compareRows as never },
       plugins: [
