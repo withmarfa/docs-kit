@@ -6,7 +6,7 @@ const TAG_START = /^<(\/?)[A-Z][\w.]*/;
 const TEXT_ATTRIBUTES = new Set(['title', 'description']);
 
 // Reads one tag at `start`: its end, and the text of its title and description. Null when the tag never closes.
-function readTag(source: string, start: number): { end: number; close: boolean; texts: string[] } | null {
+function readTag(source: string, start: number): { end: number; texts: string[] } | null {
   const head = TAG_START.exec(source.slice(start));
   if (!head) return null;
   const texts: string[] = [];
@@ -24,8 +24,8 @@ function readTag(source: string, start: number): { end: number; close: boolean; 
   };
   for (;;) {
     skipSpace();
-    if (source.startsWith('/>', i)) return { end: i + 2, close: false, texts };
-    if (source[i] === '>') return { end: i + 1, close: head[1] === '/', texts };
+    if (source.startsWith('/>', i)) return { end: i + 2, texts };
+    if (source[i] === '>') return { end: i + 1, texts };
     if (head[1] === '/' || i >= source.length) return null;
     if (source[i] === '{') {
       if (!skipBraces()) return null;
