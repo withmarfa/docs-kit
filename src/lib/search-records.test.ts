@@ -61,6 +61,11 @@ describe('searchRecords of the structured data Fumadocs writes', () => {
     expect(texts(searchRecords(await structure(page)))).toEqual(['Name', 'Mark', 'a', 'Ok']);
   });
 
+  it('leaves records that are already one cell each as they are', async () => {
+    const once = searchRecords(await structure(words));
+    expect(searchRecords(once)).toEqual(once);
+  });
+
   it('leaves a page without tables or components as it is', async () => {
     const page = ['# Title', '', 'A paragraph with `<id>` and a <b>tag</b>.', '', '> A quote.'].join('\n');
     const raw = await structure(page);

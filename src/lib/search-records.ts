@@ -34,6 +34,8 @@ export function searchRecords(data: StructuredData): StructuredData {
       const content = withoutComponent(record.content);
       return content ? [{ ...record, content }] : [];
     }
+    // A record that is already one cell has no row under a header.
+    if (!record.content.includes('\n')) return [{ ...record, content: withoutComponent(record.content) }].filter((cell) => cell.content);
     const [header, , ...rows] = record.content.split('\n');
     const cells = [...(seenHeaders.has(record.table) ? [] : cellsOf(header)), ...rows.filter((row) => !SEPARATOR.test(row)).flatMap(cellsOf)];
     seenHeaders.add(record.table);
