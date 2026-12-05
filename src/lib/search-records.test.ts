@@ -14,6 +14,8 @@ async function structure(mdx: string): Promise<StructuredData> {
   return file.data.structuredData!;
 }
 
+const recordsOf = (...contents: string[]): StructuredData => ({ headings: [], contents: contents.map((content) => ({ heading: 'h', content })) });
+
 const texts = (data: StructuredData) => data.contents.map((record) => record.content);
 
 describe('searchRecords of the structured data Fumadocs writes', () => {
@@ -53,12 +55,55 @@ describe('searchRecords of the structured data Fumadocs writes', () => {
     const page = ['## Start', '', '<Card title="Go" href="/go">Begin **here**.</Card>', '', '<File name="a.ts" />', '', 'After.'].join('\n');
     const raw = await structure(page);
     expect(texts(raw)).toContain('<Card title="Go" href="/go">Begin **here**.</Card>');
-    expect(texts(searchRecords(raw))).toEqual(['Begin **here**.', 'After.']);
+    expect(texts(searchRecords(raw))).toEqual(['Go Begin **here**.', 'After.']);
   });
 
   it('writes a component in a table cell as its text', async () => {
     const page = ['| Name | Mark |', '| - | - |', '| a | <Card title="x">Ok</Card> |'].join('\n');
-    expect(texts(searchRecords(await structure(page)))).toEqual(['Name', 'Mark', 'a', 'Ok']);
+    expect(texts(searchRecords(await structure(page)))).toEqual(['Name', 'Mark', 'a', 'x Ok']);
+  });
+
+  it('writes the title and description of a self-closing component', () => {
+    const data = recordsOf('<Card title="Webhooks" description="Send events" href="/w" />');
+    expect(texts(searchRecords(data))).toEqual(['Webhooks Send events']);
+  });
+
+  it('writes the title of a component before its children', () => {
+    const data = recordsOf('<Callout title="Warning">Careful.</Callout>');
+    expect(texts(searchRecords(data))).toEqual(['Warning Careful.']);
+  });
+
+  it('gives no record to a component with no text', () => {
+    const data = recordsOf('<File name="a.ts" />', '<Card href="/x"></Card>');
+    expect(searchRecords(data).contents).toEqual([]);
+  });
+
+  it('removes the tag of a TypeTable whatever its nesting', () => {
+    const shallow = '<TypeTable type={{ id: "x" }} />';
+    const deep = '<TypeTable type={{ a: { b: { c: { d: "}" } } } }} description="Fields" />';
+    expect(texts(searchRecords(recordsOf(shallow, deep)))).toEqual(['Fields']);
+  });
+
+  it('gives no record to a tag it cannot read', () => {
+    const data = recordsOf('<Card title="A" type={{ a: ');
+    expect(searchRecords(data).contents).toEqual([]);
+  });
+
+  it('removes every tag of sibling, adjacent and nested components, and keeps all their text', () => {
+    const records = [
+      '<Card title="A">one</Card> and <Card title="B">two</Card>',
+      '<Card title="A">one</Card><Card title="B">two</Card>',
+      '<Cards><Card title="A">one</Card><Card title="B">two</Card></Cards>',
+    ];
+    const result = texts(searchRecords(recordsOf(...records)));
+    expect(result[0]).toBe('A one and B two');
+    expect(result[1]).toBe('A one B two');
+    expect(result[2]).toBe('A one B two');
+  });
+
+  it('keeps a data row made only of dashes as cells', () => {
+    const page = ['| A | B |', '| - | - |', '| - | - |'].join('\n');
+    expect(texts(searchRecords({ headings: [], contents: [{ heading: 'h', table: 't', content: page }] }))).toEqual(['A', 'B', '-', '-']);
   });
 
   it('leaves records that are already one cell each as they are', async () => {

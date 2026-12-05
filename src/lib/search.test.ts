@@ -73,7 +73,7 @@ describe('createSearch over the structured data of fumadocs-core 16.19', () => {
 
   it('answers a heading with its first passage as text', async () => {
     const [hit] = (await search.searchDocs('terms')).hits;
-    expect(hit.snippets[0]).toBe('Zebrafish are striped.');
+    expect(hit.snippets[0]).toBe('Go Zebrafish are striped.');
   });
 });
 
@@ -138,6 +138,25 @@ describe('createSearch with a ranking', () => {
     expect(plain.at(-1)).toBe('/changelog');
     const asked = (await search.searchDocs('ship changelog')).hits.map((hit) => hit.url);
     expect(asked[0]).toBe('/changelog');
+  });
+});
+
+describe('createSearch over pages that load their structured data', () => {
+  function loading(path: string, title: string | undefined, body: string) {
+    const base = written(path, 'x', body);
+    const { structuredData } = base.data;
+    return { ...base, data: { title, load: async () => ({ structuredData }) } } as never;
+  }
+
+  it('indexes a page whose data is behind load()', async () => {
+    const search = createSearch(fakeSource([loading('run/loaded', 'Loaded', 'A narwhal swims.')]));
+    expect((await search.searchDocs('narwhal')).hits.map((hit) => hit.url)).toEqual(['/run/loaded']);
+  });
+
+  it('titles a page with no title by its file name, without folders or extension', async () => {
+    const search = createSearch(fakeSource([loading('run/quick-start', undefined, 'A narwhal swims.')]));
+    const rows = (await search.searchServer.search('narwhal')) as { content: string; type: string }[];
+    expect(rows.find((row) => row.type === 'page')?.content).toBe('quick-start');
   });
 });
 
