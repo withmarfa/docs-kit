@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fakeSource } from '../test/fake-source';
 import { createSourceHelpers } from './source';
-import { createWorkerHandler, type Next } from './worker';
+import { createWorkerHandler, searchWarmup, type Next } from './worker';
 
 const HOST = 'https://docs.example';
 const source = fakeSource();
@@ -248,5 +248,157 @@ describe('the site\'s own stages', () => {
     expect((await guarded(new Request(`${HOST}/quickstart/`))).status).toBe(301);
     expect((await guarded(new Request(`${HOST}/quickstart`))).status).toBe(200);
     expect(calls).toEqual(['/blocked/', '/quickstart/', '/quickstart']);
+  });
+});
+
+describe('the search warmup stage', () => {
+  const PATHS = ['/mcp', '/api/docs/search', '/api/search'];
+
+  function rig(start: () => Promise<unknown>, options: { waitUntil?: (promise: Promise<unknown>) => void } = {}) {
+    const handed: Promise<unknown>[] = [];
+    const passed: string[] = [];
+    const stage = searchWarmup({
+      paths: PATHS,
+      start,
+      waitUntil: options.waitUntil ?? ((promise) => void handed.push(promise)),
+    });
+    const through = (path: string, method = 'GET') =>
+      stage(new Request(`${HOST}${path}`, { method }), async (request) => {
+        passed.push(new URL(request.url).pathname);
+        return new Response('answered');
+      });
+    return { through, handed, passed };
+  }
+
+  const never = () => new Promise<void>(() => {});
+
+  it.each(PATHS)('starts the build on the first request to %s and hands its promise to waitUntil', async (path) => {
+    let calls = 0;
+    const { through, handed } = rig(() => {
+      calls += 1;
+      return Promise.resolve();
+    });
+    const res = await through(path);
+    expect(await res.text()).toBe('answered');
+    expect(handed).toHaveLength(1);
+    await handed[0];
+    expect(calls).toBe(1);
+  });
+
+  it('passes the request on without waiting for the build', async () => {
+    const { through, passed } = rig(never);
+    const res = await through('/mcp', 'POST');
+    expect(res.status).toBe(200);
+    expect(passed).toEqual(['/mcp']);
+  });
+
+  it('starts the build once, whatever the address, while it runs and after it is built', async () => {
+    let calls = 0;
+    let finish!: () => void;
+    const { through, handed } = rig(() => {
+      calls += 1;
+      return new Promise<void>((resolve) => (finish = resolve));
+    });
+    await through('/mcp', 'POST');
+    await through('/api/search');
+    await through('/api/docs/search');
+    finish();
+    await handed[0];
+    await through('/api/search');
+    expect(calls).toBe(1);
+    expect(handed).toHaveLength(1);
+  });
+
+  it('keeps one build for every stage made with the same start function', async () => {
+    let calls = 0;
+    const start = () => {
+      calls += 1;
+      return Promise.resolve();
+    };
+    const first = rig(start);
+    const second = rig(start);
+    await first.through('/mcp', 'POST');
+    await second.through('/mcp', 'POST');
+    expect(calls).toBe(1);
+    expect(second.handed).toHaveLength(0);
+  });
+
+  it('starts the build again on the next request when it failed, and never hands waitUntil a rejection', async () => {
+    let calls = 0;
+    const { through, handed } = rig(() => {
+      calls += 1;
+      return calls === 1 ? Promise.reject(new Error('not ready')) : Promise.resolve();
+    });
+    expect((await through('/api/search')).status).toBe(200);
+    await expect(handed[0]).resolves.toBeUndefined();
+    expect((await through('/api/search')).status).toBe(200);
+    await handed[1];
+    await through('/api/search');
+    expect(calls).toBe(2);
+    expect(handed).toHaveLength(2);
+  });
+
+  it('answers as usual when start throws at once or waitUntil throws', async () => {
+    const throwing = rig(() => {
+      throw new Error('at once');
+    });
+    expect((await throwing.through('/mcp', 'POST')).status).toBe(200);
+    await throwing.handed[0];
+    const refusing = rig(never, {
+      waitUntil: () => {
+        throw new Error('no request in scope');
+      },
+    });
+    expect((await refusing.through('/mcp', 'POST')).status).toBe(200);
+    expect(refusing.passed).toEqual(['/mcp']);
+  });
+
+  it('starts nothing for another address, and a slash on a listed address is the same address', async () => {
+    let calls = 0;
+    const { through, handed } = rig(() => {
+      calls += 1;
+      return Promise.resolve();
+    });
+    for (const path of ['/', '/quickstart', '/api/docs/topics', '/api/searching', '/mcp/extra']) await through(path);
+    expect(calls).toBe(0);
+    expect(handed).toHaveLength(0);
+    await through('/mcp/', 'POST');
+    expect(handed).toHaveLength(1);
+  });
+
+  it('ignores OPTIONS, and the build it did not start is left for the next request', async () => {
+    let calls = 0;
+    const { through, handed } = rig(() => {
+      calls += 1;
+      return Promise.resolve();
+    });
+    expect((await through('/mcp', 'OPTIONS')).status).toBe(200);
+    expect(handed).toHaveLength(0);
+    await through('/mcp', 'POST');
+    expect(handed).toHaveLength(1);
+  });
+
+  it('runs inside the Worker handler, after the site\'s rate limit', async () => {
+    const calls: string[] = [];
+    const limited = createWorkerHandler({
+      assets: { fetch: files },
+      app,
+      pages,
+      before: [
+        async (request, next) => (new URL(request.url).pathname === '/api/search' ? new Response('slow down', { status: 429 }) : next(request)),
+        searchWarmup({
+          paths: PATHS,
+          start: () => {
+            calls.push('started');
+            return Promise.resolve();
+          },
+          waitUntil: () => {},
+        }),
+      ],
+    });
+    expect((await limited(new Request(`${HOST}/api/search`))).status).toBe(429);
+    expect(calls).toEqual([]);
+    await limited(new Request(`${HOST}/mcp`, { method: 'POST' }));
+    expect(calls).toEqual(['started']);
   });
 });

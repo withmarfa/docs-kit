@@ -256,6 +256,8 @@ export interface Search {
   createSearchServer(getPages?: () => SearchPage[]): PageSearchServer;
   /** Full-text search, one hit per page. */
   searchDocs(query: string, limit?: number, server?: PageSearchServer): Promise<{ hits: SearchHit[] }>;
+  /** Builds the index and the page profiles now, so no search has to. A failed build is tried again by the next call. */
+  warm(): Promise<void>;
 }
 
 /** The search of one source. Call it once, next to the `loader()`: the index and page profiles are built once per isolate. */
@@ -430,6 +432,10 @@ export function createSearch(source: SearchSource, ranking: SearchRanking = {}):
     );
   }
 
+  async function warm(): Promise<void> {
+    await Promise.all([searchServer.search('', { limit: 1 }), pageProfiles()]);
+  }
+
   async function searchDocs(
     query: string,
     limit: number = DEFAULT_SEARCH_LIMIT,
@@ -525,5 +531,5 @@ export function createSearch(source: SearchSource, ranking: SearchRanking = {}):
     return { hits };
   }
 
-  return { searchServer, createSearchServer, searchDocs };
+  return { searchServer, createSearchServer, searchDocs, warm };
 }
