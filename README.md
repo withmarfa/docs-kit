@@ -461,7 +461,7 @@ description and text, so a site sets nothing in `remarkStructureOptions`:
 // src/lib/docs-tools.ts
 import { createSearch } from '@withmarfa/docs-kit/server';
 
-export const { searchServer, searchDocs } = createSearch(source, {
+export const { searchServer, searchDocs, warm } = createSearch(source, {
   kindOf: (page) => (page.path.startsWith('guides/') ? 'guide' : 'reference'),
   kindWeights: { guide: 5, reference: 0 },
   isConcept: (page) => page.path.startsWith('concepts/'),
@@ -477,7 +477,9 @@ export const Route = createFileRoute('/api/search')({
 ```
 
 `searchDocs(query, limit?)` returns `{ hits: [{ title, url, snippets }] }`, so
-the same index can serve a tool as well as the search box.
+the same index can serve a tool as well as the search box. `warm()` builds the
+index and the page profiles without a query; a Worker uses it through
+`searchWarmup` (see [Write the Worker entry](#write-the-worker-entry)).
 
 The route answers the search box with one row per page, then at most three
 matches under it, each on a single line around the first match, ending in an
@@ -511,13 +513,15 @@ small wrapper if yours differs.
 `createWorkerHandler` composes the stages every docs Worker needs: it redirects
 a trailing slash, answers a request that prefers Markdown with a page's
 Markdown copy, and serves static files. Stages in `before` run first, so a site
-can add its own, such as a rate limit:
+can add its own, such as a rate limit. A Worker that serves search adds
+`searchWarmup` after its rate limit, with the addresses that search:
 
 ```ts
 // src/server.ts
 import handler, { createServerEntry } from '@tanstack/react-start/server-entry';
-import { env } from 'cloudflare:workers';
-import { createWorkerHandler } from '@withmarfa/docs-kit/server';
+import { env, waitUntil } from 'cloudflare:workers';
+import { createWorkerHandler, searchWarmup } from '@withmarfa/docs-kit/server';
+import { warm } from '@/lib/docs-tools';
 
 export default createServerEntry({
   fetch(request, opts) {
@@ -525,15 +529,21 @@ export default createServerEntry({
       assets: env.ASSETS,
       app: async (forwarded) => handler.fetch(forwarded, opts),
       pages: { pageForPath, markdownResponse },
-      before: [],
+      before: [searchWarmup({ paths: ['/mcp', '/api/search'], start: warm, waitUntil })],
     })(request);
   },
 });
 ```
 
+`searchWarmup` builds the search index in the background on the first request to
+one of `paths`, and hands the build to `waitUntil`, so the index finishes
+building when the reader who started it leaves. It builds once per isolate,
+builds again on the next request if the build failed, and never delays or
+changes a response. Pass the same `start` function on every request.
+
 A stage is `(request, next) => Response | Promise<Response>`. `compose` and the
-single stages `markdownNegotiation`, `staticAssets` and `trailingSlash` are
-exported too, for a site that wants a different order.
+single stages `markdownNegotiation`, `searchWarmup`, `staticAssets` and
+`trailingSlash` are exported too, for a site that wants a different order.
 
 ### Add the page-limits test
 

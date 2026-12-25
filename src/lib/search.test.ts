@@ -180,6 +180,39 @@ describe('the page profiles that search ranks by', () => {
   });
 });
 
+describe('warm', () => {
+  function counted(failFirst = false) {
+    let loads = 0;
+    const page = written('run/a', 'A page', 'A sentence about the page.');
+    const structured = page.data.structuredData;
+    Object.defineProperty(page.data, 'structuredData', {
+      get: () => async () => {
+        loads += 1;
+        if (failFirst && loads === 1) throw new Error('not ready');
+        return structured;
+      },
+    });
+    return { search: createSearch(fakeSource([page])), loads: () => loads };
+  }
+
+  it('builds the index and the page profiles, so a search and another warm build nothing', async () => {
+    const { search, loads } = counted();
+    await search.warm();
+    const built = loads();
+    expect(built).toBe(2);
+    expect((await search.searchDocs('page')).hits.map((hit) => hit.url)).toEqual(['/run/a']);
+    await search.warm();
+    expect(loads()).toBe(built);
+  });
+
+  it('builds again after a failed build, and the search after it finds the page', async () => {
+    const { search } = counted(true);
+    await expect(search.warm()).rejects.toThrow('not ready');
+    await search.warm();
+    expect((await search.searchDocs('page')).hits.map((hit) => hit.url)).toEqual(['/run/a']);
+  });
+});
+
 describe('namesAnIdentifier', () => {
   it('is true for a code, a flag, a dotted name and a number of three digits or a version', () => {
     for (const query of ['EXAMPLE_API_KEY', 'type_not_permitted', 'next_cursor', '--force', 'tool export --scope', 'core.task', 'webhooks.manage', '429', 'exit code 404', '0.0.24', 'v0.0.24']) {

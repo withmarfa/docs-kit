@@ -16,5 +16,5 @@ export { sidebarLabelPlugin } from './lib/sidebar-label';
 export { buildSitemap, robotsTxt, sitemapXml } from './lib/sitemap';
 export { createSourceHelpers } from './lib/source';
 export type { DocsSource, SourceHelpers, SourceHelpersOptions, SourcePage } from './lib/source';
-export { compose, createWorkerHandler, markdownNegotiation, staticAssets, trailingSlash } from './lib/worker';
-export type { Assets, MarkdownPages, Next, Stage, WorkerOptions } from './lib/worker';
+export { compose, createWorkerHandler, markdownNegotiation, searchWarmup, staticAssets, trailingSlash } from './lib/worker';
+export type { Assets, MarkdownPages, Next, SearchWarmupOptions, Stage, WorkerOptions } from './lib/worker';

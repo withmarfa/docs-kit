@@ -95,6 +95,44 @@ export function staticAssets(assets: Assets | undefined): Stage {
   };
 }
 
+export type SearchWarmupOptions = {
+  /** The addresses whose requests search the docs, without a trailing slash, such as `/mcp`. */
+  paths: readonly string[];
+  /** Builds the search index, such as `warm` from `createSearch`. Pass the same function on every request: it names the build. */
+  start: () => Promise<unknown>;
+  /** The platform's `waitUntil`, such as the one `cloudflare:workers` exports. */
+  waitUntil: (promise: Promise<unknown>) => void;
+};
+
+// Keyed by the function, not the stage, so a site that makes its stages for each request still shares one build per isolate.
+const started = new WeakSet<object>();
+
+/**
+ * Builds the search index in the background on the first request to one of `paths`, so it finishes building when the reader who started it leaves. Put it after the rate limit in `before`.
+ * It builds once per isolate, and again on the next request if the build failed. It never delays or changes a response, ignores `OPTIONS`, and does nothing for another address.
+ */
+export function searchWarmup({ paths, start, waitUntil }: SearchWarmupOptions): Stage {
+  const addresses = new Set(paths.map(withoutTrailingSlash));
+  return (request, next) => {
+    if (request.method !== 'OPTIONS' && !started.has(start) && addresses.has(withoutTrailingSlash(new URL(request.url).pathname))) {
+      started.add(start);
+      try {
+        waitUntil(
+          Promise.resolve()
+            .then(() => start())
+            .then(
+              () => undefined,
+              () => void started.delete(start),
+            ),
+        );
+      } catch {
+        started.delete(start);
+      }
+    }
+    return next(request);
+  };
+}
+
 export type WorkerOptions<Page = unknown> = {
   assets?: Assets;
   /** The router, which answers what no stage did. */
