@@ -188,7 +188,7 @@ async function built(mdx: string, config?: LlmsConfig, files: Record<string, str
     await writeFile(path.join(site, name), content);
   }
   const llms = llmsCopy(config);
-  const options = await applyMdxPreset({ remarkPlugins: (plugins) => [...plugins, llms.plugin] })('bundler');
+  const options = await applyMdxPreset({ remarkPlugins: (plugins) => [...plugins, llms.plugin] })();
   const processor = unified().use(remarkParse).use(remarkMdx).use(remarkInclude);
   for (const plugin of options.remarkPlugins ?? []) {
     if (Array.isArray(plugin)) processor.use(plugin[0] as never, plugin[1] as never);

@@ -1,6 +1,6 @@
 {
   "name": "@withmarfa/docs-kit",
-  "version": "0.0.2-alpha.2",
+  "version": "0.0.3-alpha.0",
   "description": "The shared look and plumbing of WithMarfa's documentation sites: Fumadocs layout, components, styles, agent surfaces and search.",
   "license": "Apache-2.0",
   "type": "module",
@@ -10,9 +10,9 @@
   },
   "homepage": "https://github.com/withmarfa/docs-kit#readme",
   "bugs": "https://github.com/withmarfa/docs-kit/issues",
-  "packageManager": "pnpm@10.32.1",
+  "packageManager": "pnpm@12.31.0",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.15"
   },
   "sideEffects": [
     "*.css"
@@ -63,18 +63,19 @@
   },
   "dependencies": {
     "@types/mdx": "^2.0.14",
-    "tailwind-merge": "^3.7.0",
+    "tailwind-merge": "^3.7.3",
     "yaml": "2.9.1"
   },
   "peerDependencies": {
     "@tanstack/react-router": ">=1.170.0",
-    "fumadocs-core": "^16.19.7",
-    "fumadocs-mdx": "^15.4.7",
-    "fumadocs-ui": "^16.19.7",
+    "fumadocs-core": "^17.0.8",
+    "fumadocs-mdx": "^16.1.7",
+    "fumadocs-ui": "^17.0.8",
     "lucide-react": ">=1.48.0",
     "posthog-js": ">=1.434.0",
     "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "react-dom": "^19.3.0",
+    "shiki": "^4.6.0"
   },
   "peerDependenciesMeta": {
     "posthog-js": {
@@ -82,32 +83,28 @@
     }
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.3.3",
-    "@tanstack/react-router": "1.170.46",
-    "@types/node": "^26.6.3",
-    "@types/react": "^19.3.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-router": "1.172.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "fumadocs-core": "16.19.11",
-    "fumadocs-mdx": "15.6.6",
-    "fumadocs-ui": "16.19.11",
-    "jsdom": "^31.0.1",
-    "lucide-react": "^1.48.0",
-    "posthog-js": "^1.434.16",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0",
+    "fumadocs-core": "17.0.8",
+    "fumadocs-mdx": "16.1.7",
+    "fumadocs-ui": "17.0.8",
+    "jsdom": "^31.3.0",
+    "lucide-react": "^1.96.0",
+    "posthog-js": "^1.467.15",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "remark-gfm": "^4.0.1",
     "remark-mdx": "^3.1.1",
     "remark-parse": "^11.0.0",
-    "tailwindcss": "^4.3.3",
-    "tsdown": "^0.23.7",
-    "typescript": "^7.0.2",
+    "shiki": "^4.8.3",
+    "tailwindcss": "^4.3.5",
+    "tsdown": "^0.23.13",
+    "typescript": "^7.1.2",
     "unified": "^11.0.5",
-    "vite": "^8.3.3",
-    "vitest": "^5.0.5"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild"
-    ]
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }

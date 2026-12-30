@@ -5,7 +5,7 @@ const row = (id: string, type: SearchRow['type'], content: string, url = '/a'): 
 
 describe('oneLine', () => {
   it('leaves a short row as it is, on one line', () => {
-    expect(oneLine('A <mark>short</mark>\nrow.')).toBe('A <mark>short</mark> row.');
+    expect(oneLine('A short\nrow.', ['row'])).toBe('A short row.');
   });
 
   it('cuts a long row at a word and ends it with an ellipsis', () => {
@@ -16,17 +16,15 @@ describe('oneLine', () => {
   });
 
   it('starts near the first match, so a match late in a paragraph still shows', () => {
-    const text = `${'before '.repeat(40)}the <mark>snapshot</mark> is taken ${'after '.repeat(40)}`;
-    const line = oneLine(text);
+    const text = `${'before '.repeat(40)}the Snapshot is taken ${'after '.repeat(40)}`;
+    const line = oneLine(text, ['snapshot']);
     expect(line.startsWith('… ')).toBe(true);
-    expect(line).toContain('<mark>snapshot</mark>');
+    expect(line).toContain('the Snapshot is taken');
     expect(line.endsWith(' …')).toBe(true);
   });
 
-  it('never leaves a mark open', () => {
-    const text = `${'x '.repeat(52)}<mark>one two three four five six</mark> tail`;
-    const line = oneLine(text);
-    expect((line.match(/<mark>/g) ?? []).length).toBe((line.match(/<\/mark>/g) ?? []).length);
+  it('reads a word of the query as text, not as a pattern', () => {
+    expect(oneLine(`${'before '.repeat(40)}call items.get(id) here`, ['items.get('])).toContain('items.get(id)');
   });
 
   it('cuts a word longer than the line where it stands', () => {

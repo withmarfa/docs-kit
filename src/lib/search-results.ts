@@ -13,20 +13,13 @@ const LINE_LENGTH = 110;
 
 const LEAD = 24;
 
-function closeMark(text: string): string {
-  const opened = text.split('<mark>').length - 1;
-  const closed = text.split('</mark>').length - 1;
-  if (opened <= closed) return text;
-  const at = text.lastIndexOf('<mark>');
-  return `${text.slice(0, at)}${text.slice(at + '<mark>'.length)}`;
-}
+const escaped = (word: string) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// Fumadocs wraps each match in `<mark>`, and a cut keeps that markup whole.
-export function oneLine(content: string): string {
+export function oneLine(content: string, words: string[] = []): string {
   const flat = content.replace(/\s+/g, ' ').trim();
   if (flat.length <= LINE_LENGTH) return flat;
 
-  const match = flat.indexOf('<mark>');
+  const match = words.length > 0 ? flat.search(new RegExp(words.map(escaped).join('|'), 'i')) : -1;
   let start = 0;
   if (match > LEAD) {
     const space = flat.indexOf(' ', match - LEAD);
@@ -38,12 +31,11 @@ export function oneLine(content: string): string {
     const space = rest.lastIndexOf(' ', LINE_LENGTH);
     end = space > 0 ? space : LINE_LENGTH;
   }
-  const cut = closeMark(rest.slice(0, end));
-  return `${start > 0 ? '… ' : ''}${cut}${end < rest.length ? ' …' : ''}`;
+  return `${start > 0 ? '… ' : ''}${rest.slice(0, end)}${end < rest.length ? ' …' : ''}`;
 }
 
 // Fumadocs returns up to eight full-paragraph rows per page, so a page that repeats the query's word pushed every other page off the list.
-export function shapeRows(rows: SearchRow[]): SearchRow[] {
+export function shapeRows(rows: SearchRow[], words?: string[]): SearchRow[] {
   const shaped: SearchRow[] = [];
   let seen = new Set<string>();
   for (const row of rows) {
@@ -53,7 +45,7 @@ export function shapeRows(rows: SearchRow[]): SearchRow[] {
       continue;
     }
     // A table repeats the same cell text on every row.
-    const content = oneLine(row.content);
+    const content = oneLine(row.content, words);
     if (seen.size >= ROWS_PER_PAGE_IN_BOX || seen.has(content)) continue;
     seen.add(content);
     shaped.push({ ...row, content });

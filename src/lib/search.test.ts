@@ -46,7 +46,7 @@ describe('trimPassage', () => {
   });
 });
 
-describe('createSearch over the structured data of fumadocs-core 16.19', () => {
+describe('createSearch over the structured data of fumadocs-core 17.0', () => {
   const page = written('run/words', 'Words', '', {
     structuredData: {
       headings: [{ id: 'terms', content: 'Terms' }],
@@ -360,6 +360,15 @@ describe('the search box route', () => {
     expect(snapshots.filter((r) => r.type !== 'page').length).toBeLessThanOrEqual(3);
     expect(rows.some((r) => r.url.startsWith('/run/restore'))).toBe(true);
     for (const r of rows.filter((r) => r.type !== 'page')) expect(r.content.length).toBeLessThan(130);
+  });
+
+  it('cuts a long row around the query\'s words, not around a word such as "the"', async () => {
+    const long = `${'the before '.repeat(30)}the snapshot is taken ${'after '.repeat(30)}`;
+    const page = written('run/long', 'Long', 'A long page.');
+    const { searchServer } = createSearch(fakeSource([{ ...page, data: { ...page.data, structuredData: { headings: [], contents: [{ heading: undefined, content: long }] } } }]));
+    const response = await searchServer.GET(new Request('https://docs.test/api/search?query=the+snapshot'));
+    const row = ((await response.json()) as { type: string; content: string }[]).find((r) => r.type === 'text');
+    expect(row?.content).toMatch(/^… .*the snapshot is taken.* …$/);
   });
 
   it('starts a breadcrumb at the section, not at the site\'s own name', async () => {

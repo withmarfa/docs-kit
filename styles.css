@@ -198,12 +198,12 @@
 
 /* Fumadocs draws an external item with a boxed icon and offers no prop to change it, so the icon is hidden and the row ends in Lucide's arrow-up-right, cut from currentColor.
    The scroll viewport keeps the footer's icon links out of it. */
-#nd-sidebar [data-radix-scroll-area-viewport] a[target='_blank'] > svg:first-child,
-#nd-sidebar-mobile [data-radix-scroll-area-viewport] a[target='_blank'] > svg:first-child {
+#nd-sidebar [data-id$='-viewport'] a[target='_blank'] > svg:first-child,
+#nd-sidebar-mobile [data-id$='-viewport'] a[target='_blank'] > svg:first-child {
   display: none;
 }
-#nd-sidebar [data-radix-scroll-area-viewport] a[target='_blank']::after,
-#nd-sidebar-mobile [data-radix-scroll-area-viewport] a[target='_blank']::after {
+#nd-sidebar [data-id$='-viewport'] a[target='_blank']::after,
+#nd-sidebar-mobile [data-id$='-viewport'] a[target='_blank']::after {
   content: '';
   flex: none;
   width: 1rem;
@@ -441,10 +441,10 @@ html > body[data-scroll-locked] {
   vertical-align: bottom;
 }
 
-.docs-kit-search-item mark {
-  background-color: transparent;
+/* A highlight pseudo-element takes no font weight. */
+.docs-kit-search-item ::highlight(fd-search) {
   color: var(--color-fd-foreground);
-  font-weight: 600;
+  text-decoration: underline;
 }
 
 .docs-kit-search-empty {
@@ -456,7 +456,7 @@ html > body[data-scroll-locked] {
 
 /* ── Code blocks ──────────────────────────────────────────────────────────
    One header row, 42px tall, with the label and the code at the same 18px inset. A tab list is that header and the stylesheet moves the active block's Copy button into it.
-   Selected by Shiki's class and Radix's roles. Code tabs are the tab sets on the card fill; the other tab sets are on the secondary fill. */
+   Selected by Shiki's class and its tab roles. Code tabs are the tab sets on the card fill; the other tab sets are on the secondary fill. */
 :root {
   --docs-kit-chip-ok-bg: oklch(96.3% 0.0168 165);
   --docs-kit-chip-ok-fg: oklch(38% 0.066 165);
@@ -607,7 +607,7 @@ figure.shiki button[aria-live][data-checked] {
 :is(div[data-orientation='horizontal'].bg-fd-card, div[data-orientation='horizontal'].bg-fd-secondary:has(> [role='tabpanel'] > figure.shiki:only-child)) > [role='tablist'] > [role='tab']:hover {
   color: var(--color-fd-foreground);
 }
-:is(div[data-orientation='horizontal'].bg-fd-card, div[data-orientation='horizontal'].bg-fd-secondary:has(> [role='tabpanel'] > figure.shiki:only-child)) > [role='tablist'] > [role='tab'][data-state='active'] {
+:is(div[data-orientation='horizontal'].bg-fd-card, div[data-orientation='horizontal'].bg-fd-secondary:has(> [role='tabpanel'] > figure.shiki:only-child)) > [role='tablist'] > [role='tab'][data-active] {
   background-color: var(--color-fd-accent);
   color: var(--color-fd-foreground);
 }
@@ -672,7 +672,8 @@ div[data-orientation='horizontal']:not(.bg-fd-card):not(:has(> [role='tabpanel']
   & > [role='tablist'] > [role='tab']:hover {
     color: var(--color-fd-foreground);
   }
-  & > [role='tablist'] > [role='tab'][data-state='active'] {
+  /* Fumadocs's own tabs only: the API playground's draw their choice themselves. */
+  &.bg-fd-secondary > [role='tablist'] > [role='tab'][data-active] {
     background-color: var(--color-fd-accent);
     color: var(--color-fd-foreground);
   }
@@ -689,7 +690,7 @@ div[data-orientation='horizontal']:not(.bg-fd-card):not(:has(> [role='tabpanel']
 }
 
 /* ── Highlighted and changed lines ────────────────────────────────────────
-   Shiki's notation transformers are on in `codeOptions`, and the copy of the page drops the comments. */
+   Shiki's notation transformers are on in `codePlugin`, and the copy of the page drops the comments. */
 figure.shiki .line.highlighted {
   background-color: color-mix(in oklab, var(--color-fd-foreground) 6%, transparent);
 }

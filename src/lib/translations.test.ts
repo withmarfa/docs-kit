@@ -37,15 +37,6 @@ const NAMES_AND_TEXT = new Set([
   'View as Markdown(page actions)',
 ]);
 
-// fumadocs-ui 16.19.7, the lowest supported release, has the first two and not the rest; 16.19.11 has the rest and not the first two.
-const IN_ONE_RELEASE = new Set([
-  'Next Image(image zoom)(aria-label)',
-  'Previous Image(image zoom)(aria-label)',
-  'Image Thumbnails(image zoom)(aria-label)',
-  'Zoom In(image zoom)(aria-label)',
-  'Zoom Out(image zoom)(aria-label)',
-]);
-
 function isTitleCase(key: string): boolean {
   const text = key.replace(/(\([^)]*\))+$/, '');
   return text
@@ -62,9 +53,9 @@ describe('translations', () => {
     expect(missing).toEqual([]);
   });
 
-  it('names only labels that Fumadocs has, or that only some supported release has', async () => {
+  it('names only labels that Fumadocs has', async () => {
     const keys = new Set(await packageKeys());
-    expect(Object.keys(translations).filter((key) => !keys.has(key) && !IN_ONE_RELEASE.has(key))).toEqual([]);
+    expect(Object.keys(translations).filter((key) => !keys.has(key))).toEqual([]);
   });
 
   it('gives sentence case: only the first word is capitalized', () => {

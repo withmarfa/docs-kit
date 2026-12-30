@@ -22,12 +22,14 @@ export const FOLD_AT = 24;
 /** True inside a code tab set, where the tabs are the block's header row. */
 export const InCodeTabs = createContext(false);
 
-type Props = { className?: string; children?: ReactNode };
+type Props = { className?: string; children?: ReactNode; dangerouslySetInnerHTML?: { __html: string } };
 
-/** The lines in a highlighted block, counted from Shiki's `span.line`s, so it works on the server before anything is measured. */
+/** The lines in a highlighted block, counted from Shiki's `span.line`s, so it works on the server before anything is measured. An MDX page's block holds them as HTML. */
 export function countLines(pre: ReactNode): number {
   if (!isValidElement<Props>(pre)) return 0;
   const code = Children.toArray(pre.props.children).find(isValidElement) as ReactElement<Props> | undefined;
+  const html = code?.props.dangerouslySetInnerHTML?.__html;
+  if (html !== undefined) return html.match(/<span class="line[ "]/g)?.length ?? 0;
   return Children.toArray(code?.props.children).filter(
     (child) => isValidElement<Props>(child) && child.props.className?.split(' ').includes('line'),
   ).length;

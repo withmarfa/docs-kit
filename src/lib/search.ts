@@ -119,7 +119,6 @@ const NAMED_ENTITIES: Record<string, string> = {
 
 function toPlainText(text: string): string {
   return text
-    .replace(/<\/?mark>/g, '')
     .replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (whole, dec, hex, name) => {
       if (name) return NAMED_ENTITIES[name.toLowerCase()] ?? whole;
       const code = dec ? Number(dec) : parseInt(hex, 16);
@@ -381,7 +380,9 @@ export function createSearch(source: SearchSource, ranking: SearchRanking = {}):
     return Object.assign(server, {
       async GET(request: Request) {
         const response = await answer(request);
-        return Response.json(shapeRows((await response.json()) as SearchRow[]));
+        const asked = (new URL(request.url).searchParams.get('query') ?? '').split(/\s+/).filter(Boolean);
+        const words = asked.filter((word) => !STOP_WORDS.has(word.toLowerCase()));
+        return Response.json(shapeRows((await response.json()) as SearchRow[], words.length > 0 ? words : asked));
       },
       pageScores(query: string): Map<string, number> {
         const found = scores.get(query);

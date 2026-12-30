@@ -7,7 +7,7 @@
 ## Conventions
 
 - American English in code, comments, commits and docs. Public prose follows the Google developer documentation style guide.
-- Use pnpm with the committed lockfile. A site needs Node 22 or later; the kit's own tests need 22.22.2 or later, or 24.15 or later on Node 24, because of jsdom.
+- Use pnpm with the committed lockfile. A site needs Node 22.15 or later, which `fumadocs-mdx` sets; the kit's own tests need 22.22.2 or later, or 24.15 or later on Node 24, because of jsdom.
 - Conventional Commits with a scope, such as `feat(search):` or `fix(styles):`.
 - Work reaches `main` only through a pull request, one logical change each.
 - Make worktrees in `.claude/worktrees/` (`git worktree add .claude/worktrees/<name> -b <branch> origin/main`). Remove the worktree and its branch once the work is merged.
