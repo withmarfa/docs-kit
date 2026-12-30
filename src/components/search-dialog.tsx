@@ -1,5 +1,4 @@
-import { useDocsSearch } from 'fumadocs-core/search/client';
-import { fetchClient } from 'fumadocs-core/search/client/fetch';
+import { useFetchSearch } from 'fumadocs-core/search/client/fetch';
 import {
   SearchDialog as Dialog,
   SearchDialogClose,
@@ -23,17 +22,17 @@ export type SearchDialogProps = SharedProps & {
 
 /** The search box, for `<RootProvider search={{ SearchDialog }}>`. It asks the route that `createSearch` answers. */
 export function SearchDialog({ links = [], api, ...props }: SearchDialogProps) {
-  const { search, setSearch, query } = useDocsSearch({ client: fetchClient({ api }) });
+  const found = useFetchSearch({ api });
   const pages = useMemo(
     () => links.map(([name, url]) => ({ type: 'page' as const, id: name, content: name, url })),
     [links],
   );
-  const typed = search.trim() !== '';
+  const typed = found.search.trim() !== '';
   // Nothing while the first answer is on its way, or "No results found" would flash.
-  const items = query.data !== 'empty' ? query.data : typed ? null : pages;
+  const items = typed ? (found.data?.items ?? null) : pages;
 
   return (
-    <Dialog search={search} onSearchChange={setSearch} isLoading={query.isLoading} {...props}>
+    <Dialog {...found} {...props}>
       <SearchDialogOverlay />
       <SearchDialogContent>
         <SearchDialogHeader>

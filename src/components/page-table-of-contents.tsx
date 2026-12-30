@@ -1,6 +1,7 @@
 
 import { TOCItem, useActiveAnchors } from 'fumadocs-core/toc';
 import { TOCScrollArea, useTOCItems } from 'fumadocs-ui/components/toc';
+import { TOCProvider } from 'fumadocs-ui/layouts/notebook/page/slots/toc';
 import { ChevronDown, Text } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 
@@ -137,3 +138,6 @@ export function PageTableOfContentsPopover() {
     </div>
   );
 }
+
+/** The kit's two tables of contents as one slot of Fumadocs's page: `<DocsPage slots={{ toc: tocSlot }}>`. */
+export const tocSlot = { provider: TOCProvider, main: PageTableOfContents, popover: PageTableOfContentsPopover };

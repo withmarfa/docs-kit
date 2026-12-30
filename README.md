@@ -12,12 +12,13 @@ TypeScript.
 
 docs-kit builds on a stack that your site already uses:
 
-* Node 22 or later.
+* Node 22.15 or later.
 * A TanStack Start site on Cloudflare Workers, built with Vite and Tailwind CSS 4.
-* Fumadocs: `fumadocs-core` and `fumadocs-ui` 16.19.7 or later in version 16, and `fumadocs-mdx` 15.4.7 or later in version 15. Earlier `fumadocs-mdx` releases include a file without recording where its text came from, so the Markdown copy of a page with `<include>` is garbled.
+* Fumadocs: `fumadocs-core` and `fumadocs-ui` 17.0.8 or later in version 17, and `fumadocs-mdx` 16.1.7 or later in version 16.
+* Shiki 4.6 or later in version 4, which colors the code blocks.
 
 The peer dependencies are `react`, `react-dom`, `fumadocs-core`, `fumadocs-ui`,
-`fumadocs-mdx`, `@tanstack/react-router` and `lucide-react`. `posthog-js` is an
+`fumadocs-mdx`, `@tanstack/react-router`, `lucide-react` and `shiki`. `posthog-js` is an
 optional peer dependency: install it only if your site reports analytics.
 
 ## Install
@@ -79,20 +80,19 @@ draws as plain monospace text with no chip.
 
 ### Configure the MDX source
 
-In `source.config.ts`, import from `@withmarfa/docs-kit/config`, not from `/mdx`: the config entry reaches Fumadocs's Node-only plugins, and `/mdx` stays free of them so a page can load it in the browser. Use `codeOptions` for code highlighting and
+In `source.config.ts`, import from `@withmarfa/docs-kit/config`, not from `/mdx`: the config entry reaches Fumadocs's Node-only plugins, and `/mdx` stays free of them so a page can load it in the browser. Use `codePlugin` for code highlighting and
 `llmsCopy` to write the Markdown copy of each page. `llmsCopy` already
 writes the kit's own components (`Callout`, `Cards`, `Steps`, `Terminal` and the
 others); give it a rewrite for each component that your site adds. It returns
 two parts that work together: the `options` that ask Fumadocs for the copy as
-text, and the `plugin` that writes each component, fenced block and table of
+text, which the collection below sets, and the `plugin` that writes each component, fenced block and table of
 the copy. Fumadocs writes the copy from a page's own source, after the remark
 plugins have run, so the plugin goes in `remarkPlugins`:
 
 ```ts
 // source.config.ts
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
-import { pageSchema } from 'fumadocs-core/source/schema';
-import { codeOptions, llmsCopy, rehypeTableLabels } from '@withmarfa/docs-kit/config';
+import { defineConfig } from 'fumadocs-mdx/config';
+import { codePlugin, llmsCopy, rehypeTableLabels } from '@withmarfa/docs-kit/config';
 
 const llms = llmsCopy({
   // Components whose children are the content: the copy keeps the children.
@@ -103,21 +103,29 @@ const llms = llmsCopy({
   },
 });
 
-export const docs = defineDocs({
-  dir: 'content/docs',
-  docs: {
-    schema: pageSchema,
-    postprocess: { includeProcessedMarkdown: llms.options },
-  },
-});
-
 export default defineConfig({
   mdxOptions: {
     remarkPlugins: (plugins) => [...plugins, llms.plugin],
-    rehypePlugins: (plugins) => [...plugins, rehypeTableLabels],
-    rehypeCodeOptions: codeOptions(),
+    rehypePlugins: (plugins) => [codePlugin(), ...plugins, rehypeTableLabels],
+    rehypeCodeOptions: false,
   },
 });
+```
+
+Define the pages in a module of their own, because the browser runs it too. Write
+the `output` that `llms.options` holds as a literal there, so the module never
+imports the Node-only config entry:
+
+```ts
+// src/lib/docs-collection.ts
+import { defineDocs } from 'fumadocs-mdx/macro';
+
+export const docs = defineDocs({
+  dir: 'content/docs',
+  docs: { postprocess: { includeProcessedMarkdown: { output: 'string' } } },
+});
+
+export const docsClient = docs.client();
 ```
 
 A rewrite is given the element's `attribute(name)`, its content as Markdown with
@@ -130,8 +138,14 @@ the block without its `tab` and `tab-group` attributes. An `npm` or
 `package-install` block keeps the fence as written: Fumadocs's own `remarkNpm`
 pins the authored block as the page's source, and the copy follows it.
 
-`codeOptions` takes the same options as Fumadocs's `rehypeCodeOptions`, such as
-`langs` for a custom grammar. It keeps Fumadocs's notation comments, which
+`codePlugin` colors fenced blocks with Shiki and GitHub's themes. Put it first in
+`rehypePlugins` and turn off `rehypeCodeOptions`, or Fumadocs highlights the
+blocks with its own highlighter before the plugin sees them. `themes` takes
+other Shiki themes for light and dark, and `langs` adds a site's own TextMate
+grammars. A block in a language that neither Shiki nor
+`langs` has stops the build. For code that a site highlights outside MDX, such as
+an API reference, pass `shikiHighlighter()` from `@withmarfa/docs-kit` as the
+`highlighter`, so its colors match. `codePlugin` keeps Fumadocs's notation comments, which
 `styles.css` draws: end a line with `// [!code highlight]` for a quiet tint
 and a bar on the left, or `// [!code ++]` and `// [!code --]` for lines a
 change adds and removes. Use the comment syntax of the block's language. The
@@ -304,10 +318,9 @@ title, description, canonical address and share card for a page:
 import {
   PageActions,
   PageFooter,
-  PageTableOfContents,
-  PageTableOfContentsPopover,
   fullTitles,
   pageHead,
+  tocSlot,
 } from '@withmarfa/docs-kit';
 
 export const Route = createFileRoute('/$')({
@@ -322,9 +335,19 @@ markdownUrl={...} githubUrl={...} />`: the title with the Copy Markdown button
 on its row, then the description as a lead. To draw your own header, use
 `pageTitleClass` and `pageDescriptionClass` with Fumadocs's `DocsTitle` and
 `DocsDescription`, and place `<PageActions markdownUrl={...} githubUrl={...} />`
-in the title row. Pass `<PageTableOfContents />` and `<PageTableOfContentsPopover />` as the
-`component` of the page's table of contents, and
-`<PageFooter titles={fullTitles(source.getPages())} />` as its footer.
+in the title row. Give `DocsPage` the kit's table of contents and footer as slots. A slot is a
+component, so define the footer once, at module scope, and read the `titles` that
+the loader made with `fullTitles(source.getPages())` inside it:
+
+```tsx
+function Footer(props: ComponentProps<typeof PageFooter>) {
+  return <PageFooter {...props} titles={Route.useLoaderData().titles} />;
+}
+
+const pageSlots = { toc: tocSlot, footer: Footer };
+
+<DocsPage toc={toc} slots={pageSlots}>
+```
 
 Register the MDX components for the pages:
 

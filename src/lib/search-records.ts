@@ -106,7 +106,7 @@ function cellsOf(row: string): string[] {
     .filter(Boolean);
 }
 
-// fumadocs-core 16.19 writes each table row as a small Markdown table under its own header row, and keeps a component as its tag.
+// fumadocs-core 17.0 writes each table row as a small Markdown table under its own header row, and keeps a component as its tag.
 export function searchRecords(data: StructuredData): StructuredData {
   const seenHeaders = new Set<string>();
   const contents = data.contents.flatMap((record): StructuredDataContent[] => {
